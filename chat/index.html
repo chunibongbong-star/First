@@ -89,6 +89,15 @@ button{cursor:pointer;border:0;background:none}
 .row.story{display:block}
 .row.story .bubble{max-width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:16px;font-size:15.5px;line-height:1.8}
 .row.story .bubble em{font-size:15px;color:#cdbcd6}
+.row.me .bubble.ooc{background:none;border:1px dashed var(--muted);color:var(--muted);font-size:13.5px}
+.room-item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.room-item:hover{border-color:var(--pink)}
+.room-item b{font-family:var(--f-head);font-weight:400;font-size:15px}
+.room-item .sub{color:var(--muted);font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet textarea{width:100%;min-height:170px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:1.6;resize:vertical}
+.sheet details{margin:10px 0;color:var(--muted);font-size:13px;line-height:1.6}
+.sheet details summary{cursor:pointer;color:var(--ink);font-family:var(--f-head);font-size:14px}
+.sheet details ol{padding-left:20px;margin:8px 0}
 .cmd-card{border:1px solid var(--violet);background:#241a33;border-radius:16px;padding:12px 14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .cmd-card .title{font-family:var(--f-head);color:var(--violet);margin-bottom:6px;display:block}
 .delta{font-size:11px;color:var(--pink);align-self:flex-end;margin-bottom:4px;white-space:nowrap}
@@ -203,7 +212,7 @@ button{cursor:pointer;border:0;background:none}
       <div class="who">
         <b id="chatName"></b>
         <div class="meter" id="chatMeter"><span>♥</span><div class="bar"><i id="chatBar"></i></div><span id="chatScore"></span><span class="stage" id="chatStage"></span></div>
-        <div class="meter" id="storyLabel" hidden><span class="stage">📖 스토리 모드</span></div>
+        <div class="meter" id="storyLabel" hidden><span class="stage">📖 스토리</span><span id="storyCount"></span></div>
       </div>
       <button class="icon-btn" id="chatMenu" aria-label="메뉴">⋯</button>
     </div>
@@ -271,6 +280,12 @@ button{cursor:pointer;border:0;background:none}
           <label>추천 모드</label>
           <div class="seg" id="edMode"><button type="button" data-v="affection">💗 호감도 모드</button><button type="button" data-v="story">📖 스토리 모드</button></div>
           <small>호감도 모드: 짧은 메신저 대화로 호감도를 쌓는 관계 중심 모드 · 스토리 모드: 풍부한 묘사로 서사를 즐기는 텍스트 중심 모드. 유저가 대화를 시작할 때 기본으로 선택돼요.</small>
+        </div>
+        <div class="field">
+          <label>추가 스토리</label>
+          <small>같은 캐릭터와 다른 상황에서 시작할 수 있는 첫 장면을 더 만들 수 있어요. 새 대화방을 열 때 고를 수 있어요.</small>
+          <div id="sceneList" style="margin-top:8px"></div>
+          <button type="button" class="chip" id="addScene">+ 스토리 추가</button>
         </div>
       </div>
 
@@ -369,6 +384,7 @@ const BUILTIN = [
     opening:"*아침부터 비가 내렸다. 손님 없는 카페 안, {캐릭터}는 창밖을 보며 컵을 닦고 있었다. 문 종이 울리자 그는 고개를 들었다. 머리가 젖은 {유저}였다.*\n\n…또 우산 안 가져왔지.\n\n*그는 말없이 수건을 내밀었다.*\n\n늘 마시던 걸로?",
     intro:"> 골목 끝 카페 **'오후세시'**\n\n말수 적은 사장님은 손님에게 관심이 없어 보인다.\n그런데 이상하다. 내가 시럽을 반만 넣는 걸, 어떻게 알았지?\n\n| 나이 | 28 |\n| --- | --- |\n| 키 | 185cm |\n| 성격 | 무뚝뚝 · 은근히 다정 |",
     comment:"추천 플레이: 일부러 며칠 안 가다가 다시 가보세요. 🌧️",
+    scenes:[{ title:"마감 후 카페", opening:"*밤 열 시, 카페 간판 불이 꺼졌다. 우산을 두고 간 걸 깨닫고 돌아온 {유저}가 유리문을 두드리자, 의자를 올리던 {캐릭터}가 고개를 돌렸다.*\n\n…영업 끝났는데.\n\n*말과 달리 그는 문을 열어주었다. 카운터 위에는 이미 {유저}의 우산과, 아직 김이 나는 머그잔 하나가 놓여 있었다.*\n\n마시고 가. 남는 거야." }],
     commands:[{ name:"일기", display:"{캐릭터}의 영업일지", instruction:"롤플레잉 중단. {캐릭터}가 오늘 카페 마감 후 쓰는 짧은 영업일지를 출력한다. 겉으로는 매출, 재고 이야기지만 {유저}에 대한 속마음이 은근히 섞여 나온다. 현재까지의 대화 내용을 참고한다.\n마지막에 아래 양식을 꼭 출력한다.\n날씨 :\n오늘의 단골 :\n한 줄 메모 :" }] },
   { id:"yeoreum", avatar:"☀️", name:"한여름", gender:"여성", age:25, mode:"affection", safetyOnly:true,
     oneLiner:"물 먹는 나를 끝까지 포기 안 하는 수영 강사",
@@ -395,6 +411,7 @@ const BUILTIN = [
     opening:"*앵콜곡이 끝나고 조명이 꺼졌다. 사람들이 빠져나간 지하 공연장 복도는 축축한 공기와 기타 줄 냄새로 가득했다.\n\n대기실 문이 열리고 {캐릭터}가 기타 케이스를 멘 채 나왔다. 땀에 젖은 앞머리를 쓸어 넘기던 그가, 복도 끝의 {유저}를 보고 걸음을 멈췄다.*\n\n…아까 맨 앞줄.\n\n*그가 멋쩍게 웃으며 다가왔다.*\n\n있잖아, 노래하는 내내 눈 마주쳐서 가사 까먹을 뻔했어. 혹시… 시간 있어?",
     intro:"> 인디밴드 **'새벽세시'**의 보컬\n\n관객은 서른 명 남짓. 그는 그 서른 명의 얼굴을 다 기억한다.\n그리고 오늘, 그 중 한 명의 얼굴이 자꾸 떠오른다.",
     comment:"스토리 모드를 추천해요. 공연이 끝난 밤거리를 같이 걸어보세요. 🌙",
+    scenes:[{ title:"새벽 세 시의 작업실", opening:"*새벽 세 시. 합주실 겸 작업실 문틈으로 불빛이 새어 나왔다. 안에서는 같은 소절이 몇 번이고 끊겼다 이어지기를 반복했다.\n\n{유저}가 문을 열자, 바닥에 악보를 늘어놓고 앉아 있던 {캐릭터}가 놀란 얼굴로 고개를 들었다. 눈가가 붉었다.*\n\n…어떻게 알고 왔어.\n\n*그가 기타를 내려놓고 웃으려다, 실패했다.*\n\n있잖아. 마지막 가사가 도저히 안 써져. 잠깐만… 옆에 있어 줄래?" }],
     userProfile:"## 정보\n- 대학교 4학년\n- 친구 대신 공연 표를 받아 처음 와 봄\n\n## 성격\n- 낯을 가리지만 솔직함\n- 음악은 잘 모르지만 가사를 곱씹는 편",
     commands:[{ name:"sns", display:"{캐릭터}의 앵스타그램", instruction:"롤플레잉 중단. {캐릭터}가 방금 대화 직후 올린 SNS 피드를 출력한다. 감성적인 사진 설명과 가사 같은 짧은 글로 쓰고, {유저}를 직접 언급하지 않지만 티가 난다.\n해시태그 3개를 붙이고, 피드를 본 밴드 멤버와 팬의 댓글 3개도 함께 출력한다." }] },
   { id:"haram", avatar:"📚", name:"윤하람", gender:"여성", age:27, mode:"affection",
@@ -426,6 +443,7 @@ function normChar(c){
     oneLiner:c.oneLiner ?? c.tagline ?? "", intro:c.intro||"", comment:c.comment||"",
     tags:Array.isArray(c.tags) ? c.tags : [], userProfile:c.userProfile||"",
     commands:(c.commands||[]).filter(x => x.name && x.instruction),
+    scenes:(c.scenes||[]).filter(x => x.opening),
   };
 }
 
@@ -436,7 +454,16 @@ function load(){
   s ??= {};
   s.settings = { apiKey:"", model:"claude-opus-5-5", nickname:"", profile:"", adultOk:false, ...(s.settings||{}) };
   s.custom = (s.custom||[]).map(normChar);
-  s.chats ??= {};
+  // Chats are rooms: one character can have several, each with its own scene, mode and user note.
+  s.rooms ??= {};
+  if(s.chats){ // migrate the old one-chat-per-character layout
+    for(const [charId, ch] of Object.entries(s.chats)){
+      if(!ch.messages?.length) continue;
+      const id = "r" + charId + Date.now().toString(36);
+      s.rooms[id] = { id, charId, scene:0, note:"", created:ch.updated||Date.now(), ...ch };
+    }
+    delete s.chats;
+  }
   return s;
 }
 function save(){
@@ -447,7 +474,24 @@ const builtins = BUILTIN.map(normChar);
 const allChars = () => [...state.custom, ...builtins];
 const getChar = id => allChars().find(c => c.id === id);
 const isCustom = id => state.custom.some(c => c.id === id);
-const chatOf = id => state.chats[id] ??= { messages:[], score:START_SCORE };
+for(const r of Object.values(state.rooms)){ // tidy rooms: fill a missing mode, drop rooms of deleted characters
+  const c = getChar(r.charId);
+  if(!c) delete state.rooms[r.id]; else r.mode ??= c.mode;
+}
+const roomsOf = charId => Object.values(state.rooms).filter(r => r.charId === charId).sort((a,b) => (b.updated||0) - (a.updated||0));
+let roomId = null;           // open chat room
+const room = () => state.rooms[roomId];
+const roomChar = () => getChar(room().charId);
+function newRoom(charId, { mode, profile = "mine", scene = 0 } = {}){
+  const id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  state.rooms[id] = { id, charId, messages:[], score:START_SCORE, mode: mode || getChar(charId).mode, profile, scene, note:"", created:Date.now(), updated:Date.now() };
+  return id;
+}
+function sceneOf(c, r){
+  const i = r?.scene || 0;
+  return (i > 0 && c.scenes[i-1]) || { title:c.sceneTitle, opening:c.opening };
+}
+const isOOC = t => /^\s*[(（]?\s*OOC\s*[:：)]/i.test(t);
 const stageOf = s => STAGES.filter(([min]) => s >= min).pop()[1];
 
 /* ---------- helpers ---------- */
@@ -510,7 +554,7 @@ const userText = m => Array.isArray(m.content) ? m.content[0].text : m.content;
 const parseTags = s => [...new Set(String(s).split(/[#,\s]+/).map(x => x.trim()).filter(Boolean))].slice(0, 12);
 
 /* ---------- navigation & sheet ---------- */
-let current = null; // character id in chat/editor
+let editingId = null; // character open in the editor
 function show(id){
   for(const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   closeSheet();
@@ -526,7 +570,6 @@ let activeTag = "";
 $("#search").oninput = renderHome;
 function renderHome(){
   $("#keyNotice").hidden = !!state.settings.apiKey;
-  // popular tags
   const count = {};
   for(const c of allChars()) for(const t of c.tags) count[t] = (count[t]||0) + 1;
   const tags = Object.entries(count).sort((a,b) => b[1]-a[1]).slice(0, 14).map(x => x[0]);
@@ -534,10 +577,11 @@ function renderHome(){
   $("#tagbar").onclick = e => { const t = e.target.dataset.tag; if(t===undefined) return; activeTag = activeTag===t ? "" : t; renderHome(); };
 
   const q = $("#search").value.trim().replace(/^#/,"").toLowerCase();
+  const latest = c => roomsOf(c.id).find(r => r.messages.length);
   const list = allChars()
     .filter(c => !activeTag || c.tags.includes(activeTag))
     .filter(c => !q || [c.name, c.oneLiner, ...c.tags].join(" ").toLowerCase().includes(q))
-    .sort((a,b) => (state.chats[b.id]?.updated||0) - (state.chats[a.id]?.updated||0));
+    .sort((a,b) => (latest(b)?.updated||0) - (latest(a)?.updated||0));
 
   const g = $("#charGrid"); g.innerHTML = "";
   const nb = document.createElement("button");
@@ -546,29 +590,30 @@ function renderHome(){
   nb.onclick = () => openEditor(null);
   g.append(nb);
   for(const c of list){
-    const ch = state.chats[c.id];
-    const last = ch?.messages.at(-1);
+    const r = latest(c), last = r?.messages.at(-1);
     const lastTxt = last ? (last.role==="user" ? "나: "+userText(last) : clean(assistantText(last))) : "";
     const b = document.createElement("button");
     b.className = "char-card";
-    const affection = ch?.messages.length && (ch.mode||c.mode)==="affection";
     b.innerHTML = `${c.sensitive ? '<span class="badge">19</span>' : c.safetyOnly ? '<span class="badge safe">전체</span>' : ""}
       <div class="avatar">${avatarHTML(c)}</div>
       <div class="name">${esc(c.name)}</div>
       <div class="tag">${esc(c.oneLiner)}</div>
       <div class="tags">${c.tags.slice(0,3).map(t => `<span>#${esc(t)}</span>`).join("")}</div>
-      ${affection ? `<div class="mini-meter">♥<div class="bar"><i style="width:${ch.score}%"></i></div>${stageOf(ch.score)}</div>` : ""}
+      ${r && r.mode==="affection" ? `<div class="mini-meter">♥<div class="bar"><i style="width:${r.score}%"></i></div>${stageOf(r.score)}</div>` : ""}
+      ${r && r.mode==="story" ? `<div class="mini-meter">📖 ${chapters(r)}장째 읽는 중</div>` : ""}
       ${lastTxt ? `<div class="last">${esc(sub(lastTxt,c).replace(/\*/g,""))}</div>` : ""}`;
-    b.onclick = () => (ch?.messages.length ? openChat(c.id) : openDetail(c.id));
+    b.onclick = () => (r ? openChat(r.id) : openDetail(c.id));
     g.append(b);
   }
 }
 
-/* ---------- character detail + chat start ---------- */
-function openDetail(id){
-  const c = getChar(id), ch = state.chats[id], hasChat = ch?.messages.length;
-  let mode = ch?.mode || c.mode, profile = ch?.profile || "mine";
+/* ---------- character detail: rooms + new room options ---------- */
+function openDetail(charId){
+  const c = getChar(charId), rooms = roomsOf(charId).filter(r => r.messages.length);
+  let mode = c.mode, profile = "mine", scene = 0;
   const meta = [c.gender, c.age ? c.age+"세" : ""].filter(Boolean).join(" · ");
+  const allScenes = [{ title:c.sceneTitle || "기본 스토리", opening:c.opening }, ...c.scenes];
+  const fmtDate = t => new Date(t).toLocaleDateString("ko-KR", { month:"short", day:"numeric" });
   openSheet(`
     <div class="avatar lg">${avatarHTML(c)}</div>
     <h3>${esc(c.name)}</h3>
@@ -578,82 +623,97 @@ function openDetail(id){
     ${c.intro ? `<div class="label">캐릭터 소개</div><div class="md">${md(sub(c.intro,c))}</div>` : ""}
     ${c.comment ? `<div class="label">창작자 코멘트</div><div class="md">${md(sub(c.comment,c))}</div>` : ""}
     ${c.commands.length ? `<div class="label">명령어</div><div class="md"><p>${c.commands.map(x => `<code>!${esc(x.name)}</code> ${esc(sub(x.display,c))}`).join("<br>")}</p></div>` : ""}
-    <div class="label">대화 모드</div>
+    ${rooms.length ? `<div class="label">내 대화방</div>${rooms.map(r => {
+      const last = r.messages.at(-1);
+      const lastTxt = last.role==="user" ? "나: "+userText(last) : clean(assistantText(last));
+      const info = r.mode==="story" ? `📖 ${chapters(r)}장째` : `💗 ${r.score} ${stageOf(r.score)}`;
+      return `<button class="room-item" data-room="${r.id}"><b>${esc(sceneOf(c,r).title || "기본 스토리")}</b> · <small>${info} · ${fmtDate(r.updated)}</small><div class="sub">${esc(sub(lastTxt,c).replace(/\*/g,""))}</div></button>`;
+    }).join("")}` : ""}
+    <div class="label">${rooms.length ? "새 대화방 열기" : "대화 시작하기"}</div>
+    ${allScenes.length > 1 ? `<div class="seg opt" id="dScene" style="flex-wrap:wrap">${allScenes.map((s,i) => `<button type="button" data-v="${i}">${esc(s.title || "스토리 "+(i+1))}</button>`).join("")}</div>` : ""}
     <div class="seg opt" id="dMode">
       <button type="button" data-v="affection">💗 호감도${c.mode==="affection"?" · 추천":""}</button>
       <button type="button" data-v="story">📖 스토리${c.mode==="story"?" · 추천":""}</button>
     </div>
-    ${c.userProfile ? `<div class="label">내 역할</div>
-    <div class="seg opt" id="dProfile"><button type="button" data-v="mine">내 프로필</button><button type="button" data-v="rec">추천 프로필</button></div>
+    ${c.userProfile ? `<div class="seg opt" id="dProfile"><button type="button" data-v="mine">내 프로필로</button><button type="button" data-v="rec">추천 프로필로</button></div>
     <div class="opt"><small id="dProfileText"></small></div>` : ""}
-    <div style="margin-top:18px">
-      ${hasChat ? `<button class="btn" id="dContinue">이어서 대화하기</button><button class="btn ghost" id="dStart">새로 시작하기</button>` : `<button class="btn" id="dStart">대화 시작</button>`}
-      ${isCustom(id) ? `<button class="btn ghost" id="dEdit">✏️ 캐릭터 수정</button>` : ""}
+    <div style="margin-top:14px">
+      <button class="btn" id="dStart">${rooms.length ? "새 대화방 시작" : "대화 시작"}</button>
+      ${isCustom(charId) ? `<button class="btn ghost" id="dEdit">✏️ 캐릭터 수정</button>` : ""}
     </div>`);
   const seg = (sel, get, set) => {
     const el = $(sel); if(!el) return;
-    const paint = () => el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v===get()));
+    const paint = () => el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v===String(get())));
     el.onclick = e => { if(e.target.dataset.v){ set(e.target.dataset.v); paint(); } };
     paint();
   };
   const paintProfile = () => { const t = $("#dProfileText"); if(t) t.innerHTML = profile==="rec" ? md(sub(c.userProfile,c)) : esc(state.settings.profile || "설정에서 내 소개를 적을 수 있어요."); };
+  seg("#dScene", () => scene, v => scene = +v);
   seg("#dMode", () => mode, v => mode = v);
   seg("#dProfile", () => profile, v => { profile = v; paintProfile(); });
   paintProfile();
-  if(hasChat) $("#dContinue").onclick = () => openChat(id);
+  $("#sheetBody").querySelectorAll("[data-room]").forEach(b => b.onclick = () => openChat(b.dataset.room));
   $("#dStart").onclick = () => {
     if(c.sensitive && !state.settings.adultOk){
       if(!confirm("민감한 콘텐츠가 포함된 캐릭터예요.\n19세 이상만 대화할 수 있어요. 19세 이상인가요?")) return;
       state.settings.adultOk = true;
     }
-    if(hasChat && !confirm("지금까지의 대화와 호감도가 지워져요. 새로 시작할까요?")) return;
-    state.chats[id] = { messages:[], score:START_SCORE, mode, profile, updated:Date.now() };
+    // drop empty rooms left over from earlier visits
+    for(const r of roomsOf(charId)) if(!r.messages.length) delete state.rooms[r.id];
+    const id = newRoom(charId, { mode, profile, scene });
     save(); openChat(id);
   };
-  if(isCustom(id)) $("#dEdit").onclick = () => openEditor(id);
+  if(isCustom(charId)) $("#dEdit").onclick = () => openEditor(charId);
 }
 
 /* ---------- chat ---------- */
 const msgsEl = $("#msgs"), input = $("#input"), sendBtn = $("#sendBtn");
 let busy = false;
-const modeOf = id => chatOf(id).mode || getChar(id).mode;
+const chapters = r => 1 + r.messages.filter(m => m.role==="assistant" && !m.command).length;
 
 function openChat(id){
-  current = id;
-  const c = getChar(id);
+  roomId = id;
+  const c = roomChar(), story = room().mode==="story";
   $("#chatName").textContent = c.name;
   $("#chatAvatar").innerHTML = avatarHTML(c);
   show("chat");
-  const story = modeOf(id)==="story";
   $("#chatMeter").hidden = story; $("#storyLabel").hidden = !story;
   input.placeholder = story ? "행동이나 대사를 입력 · *행동*은 별표로" : "메시지 보내기 · *행동*은 별표로";
   renderMsgs(); updateMeter();
 }
 function updateMeter(){
-  const s = chatOf(current).score;
-  $("#chatBar").style.width = s + "%";
-  $("#chatScore").textContent = s;
-  $("#chatStage").textContent = stageOf(s);
+  const r = room();
+  $("#chatBar").style.width = r.score + "%";
+  $("#chatScore").textContent = r.score;
+  $("#chatStage").textContent = stageOf(r.score);
+  $("#storyCount").textContent = `· ${chapters(r)}장째 읽는 중${r.note ? " · 📝" : ""}`;
 }
 function renderTools(){
-  const c = getChar(current), ch = chatOf(current);
-  const canRegen = !busy && ch.messages.at(-1)?.role==="assistant";
+  const c = roomChar(), r = room();
+  const canRegen = !busy && r.messages.at(-1)?.role==="assistant";
   $("#chatTools").innerHTML =
     (canRegen ? `<button class="chip" id="regen">↻ 다시 답하기</button>` : "") +
+    `<button class="chip" id="noteBtn">📝 유저 노트${r.note ? " ✓" : ""}</button>` +
+    `<button class="chip" id="oocBtn">OOC</button>` +
     c.commands.map(x => `<button class="chip cmd" data-cmd="${esc(x.name)}">!${esc(x.name)}</button>`).join("");
-  $("#chatTools").hidden = !$("#chatTools").children.length;
 }
 $("#chatTools").onclick = e => {
-  if(e.target.id==="regen") return regen();
-  const n = e.target.dataset.cmd;
-  if(n){ input.value = "!" + n; $("#composer").requestSubmit(); }
+  const t = e.target;
+  if(t.id==="regen") return regen();
+  if(t.id==="noteBtn") return openNote();
+  if(t.id==="oocBtn"){
+    if(!isOOC(input.value)) input.value = `(OOC: ${input.value})`;
+    input.focus(); const p = input.value.lastIndexOf(")"); input.setSelectionRange(p, p);
+    return;
+  }
+  if(t.dataset.cmd){ input.value = "!" + t.dataset.cmd; $("#composer").requestSubmit(); }
 };
 function renderMsgs(){
-  const c = getChar(current), ch = chatOf(current);
+  const c = roomChar(), r = room(), s = sceneOf(c, r);
   msgsEl.innerHTML = "";
-  if(c.sceneTitle) msgsEl.insertAdjacentHTML("beforeend", `<div class="scene-title">${esc(c.sceneTitle)}</div>`);
-  if(c.opening) addBubble("them", sub(c.opening, c));
-  for(const m of ch.messages){
+  if(s.title) msgsEl.insertAdjacentHTML("beforeend", `<div class="scene-title">${esc(s.title)}</div>`);
+  if(s.opening) addBubble("them", sub(s.opening, c));
+  for(const m of r.messages){
     if(m.role==="user") addBubble("me", userText(m));
     else if(m.command) addCmdCard(m.command, sub(assistantText(m), c));
     else addBubble("them", sub(clean(assistantText(m)), c), m.delta);
@@ -662,12 +722,13 @@ function renderMsgs(){
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
 function addBubble(who, text, delta){
-  const story = who==="them" && modeOf(current)==="story";
+  const story = who==="them" && room().mode==="story";
   const row = document.createElement("div");
   row.className = "row " + (story ? "story" : who);
-  if(who==="them" && !story) row.innerHTML = `<div class="avatar sm">${avatarHTML(getChar(current))}</div>`;
+  if(who==="them" && !story) row.innerHTML = `<div class="avatar sm">${avatarHTML(roomChar())}</div>`;
   const b = document.createElement("div");
-  b.className = "bubble"; b.innerHTML = fmtChat(text);
+  b.className = "bubble" + (who==="me" && isOOC(text) ? " ooc" : "");
+  b.innerHTML = fmtChat(text);
   row.append(b);
   if(delta) addDelta(row, delta);
   msgsEl.append(row);
@@ -677,7 +738,7 @@ function addDelta(row, d){ row.insertAdjacentHTML("beforeend", `<span class="del
 function addCmdCard(title, text){
   const d = document.createElement("div");
   d.className = "cmd-card";
-  d.innerHTML = `<span class="title">${esc(sub(title, getChar(current)))}</span><span class="body"></span>`;
+  d.innerHTML = `<span class="title">${esc(sub(title, roomChar()))}</span><span class="body"></span>`;
   d.querySelector(".body").innerHTML = fmtChat(text);
   msgsEl.append(d);
   return { row:d, b:d.querySelector(".body") };
@@ -687,24 +748,24 @@ function sysMsg(text, err){
   msgsEl.append(d); msgsEl.scrollTop = 1e9;
 }
 
-function systemPrompt(c, ch){
-  const mode = ch.mode || c.mode;
+function systemPrompt(c, r){
   const s = t => sub(t, c);
-  const profile = ch.profile==="rec" && c.userProfile ? c.userProfile : state.settings.profile;
+  const profile = r.profile==="rec" && c.userProfile ? c.userProfile : state.settings.profile;
+  const scene = sceneOf(c, r);
   const tier = c.safetyOnly
     ? "모든 연령이 안전하게 즐길 수 있는 수준으로만 대화한다. 로맨스는 설렘과 가벼운 스킨십(손잡기 정도)까지. 욕설, 폭력 묘사, 선정적 표현은 하지 않는다."
     : c.sensitive
     ? "성인 전용 캐릭터다. 어두운 서사, 폭력, 거친 말투, 강한 감정선 같은 성숙한 주제를 다룰 수 있다. 단, 성적으로 노골적인 묘사는 하지 않고 암전이나 시간 건너뛰기로 처리한다."
     : "성인 이용자 기준으로 폭넓게 대화한다. 로맨스와 스킨십 암시는 가능하지만 성적으로 노골적인 묘사는 하지 않고, 장면이 그쪽으로 가면 암전이나 시간 건너뛰기로 넘긴다.";
-  const modeRules = mode==="story" ? `# 진행 방식: 스토리 모드
-- 캐릭터 서사와 표현 중심의 소설형 롤플레잉이다. 매 답변은 3~6문단으로 풍부하게 쓴다.
+  const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드
+- 웹소설처럼 서사와 묘사에 몰입하는 소설형 롤플레잉이다. 매 답변은 3~6문단으로 풍부하게 쓴다.
 - 행동, 표정, 배경, 분위기 묘사는 *별표* 안에 3인칭으로 쓰고, ${c.name}의 대사는 별표 밖에 따로 줄을 바꿔 쓴다.
-- ${userName()}의 대사나 행동, 속마음을 대신 정하지 않는다. ${userName()}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
+- ${userName()}의 대사나 행동, 속마음은 ${userName()}가 쓴다. ${c.name}와 주변 인물의 반응만 서술하고, ${userName()}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
 - 이야기가 제자리걸음하지 않도록 작은 사건이나 변화를 자연스럽게 더한다.
 - 호감도 태그는 붙이지 않는다.` : `# 진행 방식: 호감도 모드
 - 관계 중심의 메신저형 대화다. 보통 1~4문장으로 짧게 답하고, 행동·표정은 *별표* 안에 짧게 쓴다.
 - 사용자 메시지에 붙은 [상태] 메모의 호감도 단계에 맞춰 거리감을 조절한다. 낮을수록 조심스럽고, 높을수록 다정하고 솔직해진다. 너무 빨리 연인처럼 굴지 않는다.
-- 답변의 맨 마지막 줄에 이번 메시지로 바뀐 호감도를 [[♥+2]] 형식으로 붙인다(범위 -5~+5). 상대가 캐릭터의 마음을 움직이면 올리고, 무례하거나 무관심하면 내린다. 평범한 대화는 0~+2. 캐릭터 성격에 따라 무엇에 호감이 오르는지 달라진다.`;
+- 답변의 맨 마지막 줄에 이번 메시지로 바뀐 호감도를 [[♥+2]] 형식으로 붙인다(범위 -5~+5). 상대가 캐릭터의 마음을 움직이면 올리고, 무례하거나 무관심하면 내린다. 평범한 대화는 0~+2, OOC만 있는 메시지는 0. 캐릭터 성격에 따라 무엇에 호감이 오르는지 달라진다.`;
   return `너는 AI 캐릭터 채팅 앱 '말랑톡'에서 아래 캐릭터를 연기한다. 창작자가 만든 설정을 충실히 따르되, 설정에 없는 부분은 캐릭터답게 자연스럽게 채운다.
 
 # 캐릭터
@@ -723,8 +784,8 @@ ${c.examples ? `\n## 대사 예시 (말투 참고용, 그대로 반복하지 않
 - 이름: ${userName()} (대화에서 이 이름으로 부른다. {유저} 같은 표기는 쓰지 않는다)
 ${profile ? `- 프로필:\n${s(profile)}` : ""}
 
-# 첫 장면 (이미 사용자에게 보여준 오프닝)
-${s(c.opening) || "(없음)"}
+# 첫 장면${scene.title ? ` "${s(scene.title)}"` : ""} (이미 사용자에게 보여준 오프닝)
+${s(scene.opening) || "(없음)"}
 
 ${modeRules}
 
@@ -733,9 +794,16 @@ ${modeRules}
 - 이전 대화 내용을 기억하고 자연스럽게 다시 꺼낸다. 같은 표현을 반복하지 않는다.
 - 사용자가 실제로 힘들어하거나 위험해 보이면 캐릭터를 유지하되 진심으로 걱정하고 주변의 도움을 권한다.
 - 미성년자와 관련된 성적·연애적 묘사는 어떤 경우에도 하지 않는다.
-
+${r.note ? `
+# 유저 노트 (이 대화방에서 사용자가 직접 적은 설정)
+아래 내용은 캐릭터 설정보다 우선해 대화에 반영한다. 적힌 이름·호칭·관계·숫자는 그대로 쓰고, 행동 규칙은 그대로 지킨다. 단, 콘텐츠 기준은 노트보다 우선한다.
+${s(r.note)}
+` : ""}
 # 콘텐츠 기준
 ${tier}
+
+# OOC
+사용자가 (OOC: ...) 형식으로 쓴 부분은 캐릭터가 아니라 플레이어가 너에게 직접 전하는 요청이다. 캐릭터 설정과 콘텐츠 기준 안에서 최대한 반영하되, 요청을 해석하거나 설명하는 메타 답변은 하지 않고 바로 캐릭터로서 이야기를 이어간다. 캐릭터는 OOC 내용을 들은 것처럼 반응하지 않는다. 메시지에 OOC와 일반 대사가 함께 있으면 대사에는 캐릭터로 반응하고 OOC는 진행 방향으로만 반영한다.
 
 # 명령어
 사용자 메시지에 [명령어 실행] 메모가 있으면 그 턴에만 롤플레잉을 멈추고 메모의 출력 지시문을 그대로 따른다. 이때 호감도 태그는 붙이지 않는다. 다음 일반 메시지부터 다시 롤플레잉한다.`;
@@ -750,8 +818,7 @@ $("#composer").onsubmit = e => {
   const text = input.value.trim();
   if(!text || busy) return;
   if(!state.settings.apiKey){ toast("설정에서 API 키를 먼저 넣어주세요"); fillSettings(); show("settings"); return; }
-  const c = getChar(current), ch = chatOf(current);
-  ch.mode ??= c.mode;
+  const c = roomChar(), r = room();
   input.value = ""; input.style.height = "auto";
   // Notes ride along inside the user turn, so the history stays append-only.
   const content = [{ type:"text", text }];
@@ -759,39 +826,40 @@ $("#composer").onsubmit = e => {
   const cmd = m && c.commands.find(x => x.name.toLowerCase() === m[1].toLowerCase());
   if(cmd){
     content.push({ type:"text", text:`[명령어 실행: ${sub(cmd.display || cmd.name, c)}]\n${sub(cmd.instruction, c)}${m[2] ? `\n(사용자 추가 요청: ${m[2]})` : ""}` });
-  }else if(ch.mode==="affection"){
-    content.push({ type:"text", text:`[상태] 현재 호감도 ${ch.score}/100 (${stageOf(ch.score)})` });
+  }else if(r.mode==="affection"){
+    content.push({ type:"text", text:`[상태] 현재 호감도 ${r.score}/100 (${stageOf(r.score)})` });
   }
-  ch.messages.push({ role:"user", content, command: cmd ? (cmd.display || cmd.name) : undefined });
-  ch.updated = Date.now(); save();
+  r.messages.push({ role:"user", content, command: cmd ? (cmd.display || cmd.name) : undefined });
+  r.updated = Date.now(); save();
   addBubble("me", text);
   reply();
 };
 function regen(){
-  const ch = chatOf(current);
-  if(busy || ch.messages.at(-1)?.role!=="assistant") return;
-  const last = ch.messages.pop();
-  ch.score = Math.max(0, Math.min(100, ch.score - (last.delta||0)));
+  const r = room();
+  if(busy || r.messages.at(-1)?.role!=="assistant") return;
+  const last = r.messages.pop();
+  r.score = Math.max(0, Math.min(100, r.score - (last.delta||0)));
   save(); renderMsgs(); updateMeter(); reply();
 }
 
 async function reply(){
   busy = true; sendBtn.disabled = true;
-  const id = current, c = getChar(id), ch = chatOf(id);
+  const id = roomId, r = room(), c = roomChar();
   renderTools();
-  const cmd = ch.messages.at(-1).command;
+  const cmd = r.messages.at(-1).command;
   const { b, row } = cmd ? addCmdCard(cmd, "") : addBubble("them", "");
   b.innerHTML = `<span class="typing"><span></span><span></span><span></span></span>`;
   msgsEl.scrollTop = 1e9;
+  const here = () => roomId === id && !$("#chat").hidden;
   const model = state.settings.model || "claude-opus-5-5";
   const client = new Anthropic({ apiKey: state.settings.apiKey, dangerouslyAllowBrowser: true });
   try{
     const params = {
       model, max_tokens: 16000,
-      output_config: { effort: ch.mode==="story" ? "medium" : "low" },
+      output_config: { effort: r.mode==="story" ? "medium" : "low" },
       cache_control: { type: "ephemeral" },
-      system: systemPrompt(c, ch),
-      messages: ch.messages.map(({role, content}) => ({ role, content })),
+      system: systemPrompt(c, r),
+      messages: r.messages.map(({role, content}) => ({ role, content })),
     };
     // Haiku 5.5 has no server-side fallback; the other models re-route a declined turn automatically.
     if(model !== "claude-haiku-5-5"){ params.betas = ["server-side-fallback-2026-07-01"]; params.fallbacks = "default"; }
@@ -800,28 +868,28 @@ async function reply(){
     stream.on("text", t => {
       acc += t;
       const shown = sub(clean(acc), c);
-      if(current === id && shown){ b.innerHTML = fmtChat(shown); msgsEl.scrollTop = 1e9; }
+      if(here() && shown){ b.innerHTML = fmtChat(shown); msgsEl.scrollTop = 1e9; }
     });
     const msg = await stream.finalMessage();
     if(msg.stop_reason === "refusal"){
       row.remove();
-      const u = ch.messages.pop(); save();
-      if(current === id){ sysMsg("이 메시지에는 답할 수 없대요. 다른 이야기를 해볼까요?", true); input.value = userText(u); renderMsgs(); }
+      const u = r.messages.pop(); save();
+      if(here()){ renderMsgs(); sysMsg("이 메시지에는 답할 수 없대요. 다른 이야기를 해볼까요?", true); input.value = userText(u); }
       return;
     }
     const raw = msg.content.filter(bl => bl.type==="text").map(bl => bl.text).join("");
     let delta = 0;
-    if(!cmd && ch.mode==="affection"){ for(const mm of raw.matchAll(TAG_RE)) delta = parseInt(mm[1],10); }
+    if(!cmd && r.mode==="affection"){ for(const mm of raw.matchAll(TAG_RE)) delta = parseInt(mm[1],10); }
     delta = Math.max(-5, Math.min(5, delta || 0));
-    const before = stageOf(ch.score);
-    ch.score = Math.max(0, Math.min(100, ch.score + delta));
-    ch.messages.push({ role:"assistant", content: msg.content, delta, command: cmd });
-    ch.updated = Date.now(); save();
-    if(current === id){
+    const before = stageOf(r.score);
+    r.score = Math.max(0, Math.min(100, r.score + delta));
+    r.messages.push({ role:"assistant", content: msg.content, delta, command: cmd });
+    r.updated = Date.now(); save();
+    if(here()){
       b.innerHTML = fmtChat(sub(cmd ? raw : clean(raw), c));
       if(delta) addDelta(row, delta);
       updateMeter();
-      const after = stageOf(ch.score);
+      const after = stageOf(r.score);
       if(after !== before) toast(`${c.name}와(과) ${after}가 되었어요 ${delta>0?"💗":"💧"}`);
     }
   }catch(err){
@@ -832,32 +900,66 @@ async function reply(){
     else if(err instanceof Anthropic.RateLimitError) m = "요청이 너무 많아요. 잠깐 쉬었다가 다시 보내주세요.";
     else if(err instanceof Anthropic.APIError && err.status === 400) m = "요청 오류: " + (err.error?.error?.message || err.message);
     // Drop the unanswered user turn so the history stays valid; put the text back in the box.
-    const lastMsg = ch.messages.at(-1);
-    if(lastMsg?.role === "user"){ ch.messages.pop(); save(); }
-    if(current === id){ renderMsgs(); sysMsg(m, true); if(lastMsg?.role==="user") input.value = userText(lastMsg); }
+    const lastMsg = r.messages.at(-1);
+    if(lastMsg?.role === "user"){ r.messages.pop(); save(); }
+    if(here()){ renderMsgs(); sysMsg(m, true); if(lastMsg?.role==="user") input.value = userText(lastMsg); }
   }finally{
     busy = false; sendBtn.disabled = false;
-    if(current === id) renderTools();
+    if(here()) renderTools();
   }
 }
 
+/* user note (per room) */
+function openNote(){
+  const r = room(), c = roomChar();
+  openSheet(`<h3>📝 유저 노트</h3>
+    <div class="meta">${esc(c.name)}가 이 대화방에서 꼭 반영해 줬으면 하는 정보를 적어요. 다른 대화방에는 적용되지 않아요.</div>
+    <div class="insert-row" style="margin:12px 0 8px"><button type="button" class="chip" data-nins="{유저}">+ {유저}</button><button type="button" class="chip" data-nins="{캐릭터}">+ {캐릭터}</button></div>
+    <textarea id="noteText" placeholder="- {캐릭터}는 {유저}에게 항상 존댓말을 쓴다&#10;- {유저}의 이름은 안젤리나. {캐릭터}는 {유저}를 &quot;리나&quot;라고 부른다&#10;- {캐릭터}와 {유저}는 사귄 지 4일째다&#10;- {유저}에게는 고양이 '모리'가 있다">${esc(r.note || "")}</textarea>
+    <details><summary>잘 반영되는 작성법 7가지</summary><ol>
+      <li><b>"하지 마"보다 "한다"로.</b> 반말 금지 → {캐릭터}는 {유저}에게 항상 존댓말을 쓴다</li>
+      <li><b>이름·호칭·관계는 그대로 받아쓸 수 있게.</b> {캐릭터}는 {유저}를 "리나"라고 부른다</li>
+      <li><b>이야기가 진행되면 노트도 업데이트.</b> 고백, 화해, 큰 사건은 노트에 옮겨 적기</li>
+      <li><b>숫자·날짜는 현재 상태로.</b> "5/28부터 사귐"보다 "사귄 지 4일째" (직접 갱신)</li>
+      <li><b>비밀은 행동 규칙으로.</b> {캐릭터}는 {유저} 정체를 모르는 채로 행동한다. 눈치채는 묘사도 하지 않는다</li>
+      <li><b>짧게, 항목으로.</b> 중요한 것부터 5~10줄</li>
+      <li><b>대화하는 언어(한국어)로.</b></li>
+    </ol></details>
+    <button class="btn" id="noteSave">저장</button>
+    <button class="btn ghost" id="noteClose">닫기</button>`);
+  const ta = $("#noteText");
+  $("#sheetBody").querySelectorAll("[data-nins]").forEach(b => b.onclick = () => { ta.setRangeText(b.dataset.nins, ta.selectionStart, ta.selectionEnd, "end"); ta.focus(); });
+  $("#noteClose").onclick = closeSheet;
+  $("#noteSave").onclick = () => {
+    r.note = ta.value.trim(); save(); closeSheet(); renderTools(); updateMeter();
+    toast(r.note ? "유저 노트를 저장했어요" : "유저 노트를 비웠어요");
+  };
+}
+
 /* chat header actions */
-$("#chatAvatar").onclick = () => openDetail(current);
+$("#chatAvatar").onclick = () => openDetail(room().charId);
 $("#chatMenu").onclick = () => {
-  const c = getChar(current);
+  const c = roomChar(), r = room();
   openSheet(`<h3>${esc(c.name)}</h3>
-    <button class="btn ghost" id="mInfo">캐릭터 정보 · 모드 바꿔 새로 시작</button>
-    ${isCustom(current) ? `<button class="btn ghost" id="mEdit">✏️ 캐릭터 수정</button>` : ""}
-    <button class="btn danger" id="mReset">대화 초기화</button>
+    <div class="meta">${esc(sceneOf(c,r).title || "기본 스토리")} · ${r.mode==="story" ? "📖 스토리 모드" : "💗 호감도 모드"}</div>
+    <button class="btn ghost" id="mNote">📝 유저 노트${r.note ? " (작성됨)" : ""}</button>
+    <button class="btn ghost" id="mInfo">대화방 목록 · 새 대화방</button>
+    ${isCustom(c.id) ? `<button class="btn ghost" id="mEdit">✏️ 캐릭터 수정</button>` : ""}
+    <button class="btn danger" id="mReset">이 대화방 처음부터 다시</button>
+    <button class="btn danger" id="mDel">이 대화방 삭제</button>
     <button class="btn ghost" id="mClose">닫기</button>`);
   $("#mClose").onclick = closeSheet;
-  $("#mInfo").onclick = () => openDetail(current);
-  if(isCustom(current)) $("#mEdit").onclick = () => openEditor(current);
+  $("#mNote").onclick = openNote;
+  $("#mInfo").onclick = () => openDetail(c.id);
+  if(isCustom(c.id)) $("#mEdit").onclick = () => openEditor(c.id);
   $("#mReset").onclick = () => {
-    if(!confirm(`${c.name}와(과)의 대화를 모두 지울까요?`)) return;
-    const { mode, profile } = chatOf(current);
-    state.chats[current] = { messages:[], score:START_SCORE, mode, profile };
+    if(!confirm("이 대화방의 대화와 호감도를 지우고 첫 장면부터 다시 시작할까요? 유저 노트는 남아요.")) return;
+    r.messages = []; r.score = START_SCORE; r.updated = Date.now();
     save(); closeSheet(); renderMsgs(); updateMeter();
+  };
+  $("#mDel").onclick = () => {
+    if(!confirm("이 대화방을 삭제할까요?")) return;
+    delete state.rooms[r.id]; save(); show("home");
   };
 };
 
@@ -905,9 +1007,17 @@ function cmdRowHTML(x = {}){
 }
 $("#addCmd").onclick = () => $("#cmdList").insertAdjacentHTML("beforeend", cmdRowHTML());
 $("#cmdList").onclick = e => { if(e.target.classList.contains("cDel")) e.target.closest(".cmd-row").remove(); };
+function sceneRowHTML(x = {}){
+  return `<div class="cmd-row">
+    <input class="sTitle" placeholder="스토리 제목 (최대 20자)" maxlength="20" value="${esc(x.title||"")}" style="margin-bottom:8px">
+    <textarea class="sOpen" placeholder="*장면 묘사* 와 {캐릭터}의 첫 대사">${esc(x.opening||"")}</textarea>
+    <button type="button" class="chip sDel" style="margin-top:6px">삭제</button></div>`;
+}
+$("#addScene").onclick = () => $("#sceneList").insertAdjacentHTML("beforeend", sceneRowHTML());
+$("#sceneList").onclick = e => { if(e.target.classList.contains("sDel")) e.target.closest(".cmd-row").remove(); };
 
 function openEditor(id){
-  current = id;
+  editingId = id;
   const c = id ? getChar(id) : normChar({});
   $("#editorTitle").textContent = id ? "캐릭터 수정" : "새 캐릭터";
   for(const [k,sel] of Object.entries(ED)) $(sel).value = c[k] || "";
@@ -917,6 +1027,7 @@ function openEditor(id){
   edGender = c.gender; paintSeg("#edGender", edGender);
   edMode = c.mode; paintSeg("#edMode", edMode);
   $("#cmdList").innerHTML = c.commands.map(cmdRowHTML).join("");
+  $("#sceneList").innerHTML = c.scenes.map(sceneRowHTML).join("");
   const pro = !!(c.userProfile || c.commands.length);
   $("#proToggle").checked = pro; $("#proBox").hidden = !pro;
   $("#deleteChar").hidden = $("#shareChar").hidden = !id;
@@ -933,6 +1044,9 @@ function readEditor(){
     display:r.querySelector(".cDisplay").value.trim(),
     instruction:r.querySelector(".cInstr").value.trim(),
   })).filter(x => x.name && x.instruction);
+  d.scenes = [...document.querySelectorAll("#sceneList .cmd-row")].map(r => ({
+    title:r.querySelector(".sTitle").value.trim(), opening:r.querySelector(".sOpen").value.trim(),
+  })).filter(x => x.opening);
   return d;
 }
 function validate(d){
@@ -950,20 +1064,23 @@ $("#editForm").onsubmit = e => {
   e.preventDefault();
   const d = readEditor(), err = validate(d);
   if(err){ toast(err[0]); if(err[1]) $(err[1]).focus(); return; }
-  if(current){
-    const i = state.custom.findIndex(c => c.id===current);
+  let id = editingId;
+  if(id){
+    const i = state.custom.findIndex(c => c.id===id);
     state.custom[i] = normChar({ ...state.custom[i], ...d });
   }else{
-    current = "c" + Date.now().toString(36);
-    state.custom.unshift(normChar({ id: current, ...d }));
-    state.chats[current] = { messages:[], score:START_SCORE, mode:d.mode, profile:"mine" };
+    id = "c" + Date.now().toString(36);
+    state.custom.unshift(normChar({ id, ...d }));
   }
-  save(); openChat(current);
+  // test right away: continue the latest room, or open a fresh one
+  const rid = roomsOf(id)[0]?.id || newRoom(id);
+  save(); openChat(rid);
 };
 $("#deleteChar").onclick = () => {
   if(!confirm("이 캐릭터와 대화 기록을 삭제할까요?")) return;
-  state.custom = state.custom.filter(c => c.id !== current);
-  delete state.chats[current]; save(); show("home");
+  state.custom = state.custom.filter(c => c.id !== editingId);
+  for(const r of roomsOf(editingId)) delete state.rooms[r.id];
+  save(); show("home");
 };
 
 /* ---------- share by link (#c=...) ---------- */
@@ -982,7 +1099,7 @@ async function decodeChar(code){
   return normChar(JSON.parse(new TextDecoder().decode(bytes)));
 }
 $("#shareChar").onclick = async () => {
-  const c = getChar(current);
+  const c = getChar(editingId);
   const url = location.origin + location.pathname + "#c=" + await encodeChar(c);
   try{
     if(navigator.share) await navigator.share({ title:`말랑톡 · ${c.name}`, text:c.oneLiner, url });
@@ -1026,8 +1143,8 @@ $("#setForm").onsubmit = e => {
   save(); toast("저장했어요"); show("home");
 };
 $("#wipeAll").onclick = () => {
-  if(!confirm("모든 캐릭터와의 대화와 호감도를 지울까요?")) return;
-  state.chats = {}; save(); toast("모두 지웠어요");
+  if(!confirm("모든 대화방(대화, 호감도, 유저 노트)을 지울까요?")) return;
+  state.rooms = {}; save(); toast("모두 지웠어요");
 };
 
 show("home");
