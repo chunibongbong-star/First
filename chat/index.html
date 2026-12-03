@@ -252,9 +252,9 @@ button{cursor:pointer;border:0;background:none}
           <div class="field"><label>성별<span class="req">필수</span></label><div class="seg" id="edGender"><button type="button" data-v="남성">남성</button><button type="button" data-v="여성">여성</button><button type="button" data-v="그 외">그 외</button></div></div>
           <div class="field"><label for="edAge">나이</label><input id="edAge" type="number" min="1" max="9999" placeholder="예: 25"></div>
         </div>
-        <label class="toggle"><input type="checkbox" id="edSensitive"><span><b>민감한 콘텐츠</b><small>어두운 서사, 폭력, 거친 말투처럼 연령 주의가 필요한 캐릭터. 19세 이상임을 확인한 사람만 대화할 수 있어요.</small></span></label>
+        <label class="toggle"><input type="checkbox" id="edSensitive"><span><b>민감한 콘텐츠 (성인)</b><small>어두운 서사, 폭력, 거친 말투, 그리고 키스·진한 스킨십·관능적인 분위기 같은 성인 로맨스 표현까지 허용해요. 19세 이상임을 확인한 뒤 대화할 수 있어요.</small></span></label>
         <label class="toggle"><input type="checkbox" id="edSafety"><span><b>Safety Only</b><small>모든 연령이 안전하게 대화할 수 있는 수준으로만 대화해요. 꺼두면 성인 기준의 폭넓은 대화가 가능해요.</small></span></label>
-        <p class="warn">※ 미성년자 나이나 학생 신분의 캐릭터는 민감한 콘텐츠로 설정할 수 없어요. 어떤 설정이든 성적으로 노골적인 묘사는 하지 않아요.</p>
+        <p class="warn">※ 미성년자 나이나 학생 신분의 캐릭터는 민감한 콘텐츠로 설정할 수 없어요. 성행위 자체를 노골적으로 묘사하는 장면은 어떤 설정이든 장면 전환(암전)으로 넘어가요.</p>
       </div>
 
       <div class="step">
@@ -800,7 +800,7 @@ function rules(c, r){
   const tier = c.safetyOnly
     ? "모든 연령이 안전하게 즐길 수 있는 수준으로만 대화한다. 로맨스는 설렘과 가벼운 스킨십(손잡기 정도)까지. 욕설, 폭력 묘사, 선정적 표현은 하지 않는다."
     : c.sensitive
-    ? "성인 전용 캐릭터다. 어두운 서사, 폭력, 거친 말투, 강한 감정선 같은 성숙한 주제를 다룰 수 있다. 단, 성적으로 노골적인 묘사는 하지 않고 암전이나 시간 건너뛰기로 처리한다."
+    ? "성인 전용 캐릭터다. 어두운 서사, 폭력, 거친 말투, 강한 감정선 같은 성숙한 주제를 다룰 수 있다. 성인 간 로맨스에서는 키스, 진한 스킨십, 관능적인 분위기와 성적 긴장감을 감각적이고 구체적으로 묘사해도 된다. 다만 성행위 자체의 노골적·생생한 묘사는 하지 않고, 그 직전에서 자연스러운 장면 전환(암전, 시간 건너뛰기, 다음 날 아침 등)으로 넘긴 뒤 이야기를 이어간다."
     : "성인 이용자 기준으로 폭넓게 대화한다. 로맨스와 스킨십 암시는 가능하지만 성적으로 노골적인 묘사는 하지 않고, 장면이 그쪽으로 가면 암전이나 시간 건너뛰기로 넘긴다.";
   const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드
 - 웹소설처럼 서사와 묘사에 몰입하는 소설형 롤플레잉이다. 매 답변은 3~6문단으로 풍부하게 쓴다.
