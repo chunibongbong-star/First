@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>말랑톡</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
 <style>
 /* VOICE: a late-night messenger for slow-burn romance, soft and a little giddy.
    IDEA: a phone chat app; story mode turns the thread into a web-novel page.
    PICTURE: the conversation itself, bubbles and a pink affection meter.
-   COLOUR and TYPE: one night palette (plum black, candy pink, lilac), Jua titles, Gowun Dodum text.
+   COLOUR and TYPE: one night palette (plum black, candy pink, lilac), Nanum Gothic throughout; character speech yellow, narration white.
    LAYOUT: one 520px column; screens swap (home, chat, editor, settings); bottom sheets for details. */
 :root{
   --bg:#1b1420; --bg2:#251b2c; --card:#2e2236; --line:#3d2f47; --ink:#f6eef8; --muted:#b4a3bd;
   --pink:#ff7eb0; --violet:#b47cff; --grad:linear-gradient(135deg,#ff8fb8,#b47cff);
   --me:#ff7eb0; --them:#33263c; --warn:#ffb36b;
-  --f-head:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --f-body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-head:"Nanum Gothic","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;
+  --f-body:"Nanum Gothic","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;
+  --talk:#ffd84d; --narr:#ffffff;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -30,8 +31,8 @@ button{cursor:pointer;border:0;background:none}
 .app{max-width:520px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
 .screen{flex:1;display:flex;flex-direction:column;min-height:0}
 .top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
-.top h1{font-family:var(--f-head);font-weight:400;font-size:24px;margin:0;flex:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.top h2{font-family:var(--f-head);font-weight:400;font-size:19px;margin:0;flex:1}
+.top h1{font-family:var(--f-head);font-weight:800;font-size:24px;margin:0;flex:1;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top h2{font-family:var(--f-head);font-weight:800;font-size:19px;margin:0;flex:1}
 .icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;color:var(--muted);flex:none}
 .icon-btn:hover{background:var(--card);color:var(--ink)}
 .scroll{flex:1;overflow-y:auto;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
@@ -65,7 +66,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* chat */
 .chat-head .who{flex:1;min-width:0}
-.chat-head .who b{font-family:var(--f-head);font-weight:400;font-size:18px;display:block}
+.chat-head .who b{font-family:var(--f-head);font-weight:800;font-size:18px;display:block}
 .meter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .meter .bar{flex:1;max-width:160px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .meter .bar i{display:block;height:100%;background:var(--grad);transition:width .6s ease}
@@ -75,18 +76,18 @@ button{cursor:pointer;border:0;background:none}
 .row{display:flex;gap:8px;align-items:flex-end;max-width:100%}
 .row.me{justify-content:flex-end}
 .bubble{max-width:80%;padding:10px 14px;border-radius:18px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.row.them .bubble{background:var(--them);border-bottom-left-radius:6px}
+.row.them .bubble{background:var(--them);border-bottom-left-radius:6px;color:var(--talk)}
 .row.me .bubble{background:var(--me);color:#2a0f1c;border-bottom-right-radius:6px}
 .bubble em{font-style:normal;color:var(--muted);font-size:13.5px}
 .row.me .bubble em{color:#6b2a45}
 .bubble .q{display:block;border-left:3px solid var(--pink);padding-left:8px;color:var(--ink);font-family:var(--f-head)}
 .row.story{display:block}
-.row.story .bubble{max-width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:16px;font-size:15.5px;line-height:1.8}
-.row.story .bubble em{font-size:15px;color:#cdbcd6}
+.row.story .bubble{max-width:100%;color:var(--talk);background:var(--bg2);border:1px solid var(--line);border-radius:16px;font-size:15.5px;line-height:1.8}
+.row.them .bubble em,.row.story .bubble em{font-size:inherit;color:var(--narr)}
 .row.me .bubble.ooc{background:none;border:1px dashed var(--muted);color:var(--muted);font-size:13.5px}
 .room-item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .room-item:hover{border-color:var(--pink)}
-.room-item b{font-family:var(--f-head);font-weight:400;font-size:15px}
+.room-item b{font-family:var(--f-head);font-weight:800;font-size:15px}
 .room-item .sub{color:var(--muted);font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet textarea{width:100%;min-height:170px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:1.6;resize:vertical}
 .sheet details{margin:10px 0;color:var(--muted);font-size:13px;line-height:1.6}
@@ -112,7 +113,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* forms */
 .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
-.step h3{font-family:var(--f-head);font-weight:400;font-size:18px;margin:0 0 4px}
+.step h3{font-family:var(--f-head);font-weight:800;font-size:18px;margin:0 0 4px}
 .step > p{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field:last-child{margin-bottom:0}
@@ -128,7 +129,7 @@ button{cursor:pointer;border:0;background:none}
 .seg button.on{border-color:var(--pink);color:var(--pink);background:#3a2433}
 .toggle{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
 .toggle input{width:20px;height:20px;accent-color:var(--pink);margin-top:2px;flex:none}
-.toggle b{font-family:var(--f-head);font-weight:400;display:block}
+.toggle b{font-family:var(--f-head);font-weight:800;display:block}
 .toggle small{color:var(--muted);font-size:12px;line-height:1.5}
 .warn{color:var(--warn);font-size:12px;line-height:1.5;margin:6px 0 0}
 .avatar-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -155,7 +156,7 @@ button{cursor:pointer;border:0;background:none}
 /* bottom sheet */
 .sheet-wrap{position:absolute;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:10}
 .sheet{background:var(--bg2);width:100%;border-radius:22px 22px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 20px);max-height:88%;overflow-y:auto}
-.sheet h3{font-family:var(--f-head);font-weight:400;margin:10px 0 2px;font-size:24px}
+.sheet h3{font-family:var(--f-head);font-weight:800;margin:10px 0 2px;font-size:24px}
 .sheet .meta{color:var(--muted);font-size:13px}
 .sheet .one{font-size:15px;margin:10px 0}
 .sheet .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -165,7 +166,7 @@ button{cursor:pointer;border:0;background:none}
 .sheet .opt small{display:block;color:var(--muted);font-size:12px;margin:6px 2px 0;line-height:1.5}
 /* markdown */
 .md{line-height:1.7;font-size:14.5px;word-break:break-word}
-.md h1,.md h2,.md h3{font-family:var(--f-head);font-weight:400;margin:14px 0 6px}
+.md h1,.md h2,.md h3{font-family:var(--f-head);font-weight:800;margin:14px 0 6px}
 .md h1{font-size:20px}.md h2{font-size:18px}.md h3{font-size:16px}
 .md p{margin:6px 0}
 .md blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--pink);background:#2d2036;border-radius:0 10px 10px 0}
@@ -173,7 +174,7 @@ button{cursor:pointer;border:0;background:none}
 .md pre{background:#150f19;border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:13px;line-height:1.6;margin:8px 0}
 .md table{border-collapse:collapse;margin:8px 0;font-size:13.5px}
 .md td,.md th{border:1px solid var(--line);padding:6px 10px;text-align:left}
-.md th{background:#2d2036;font-weight:400;font-family:var(--f-head)}
+.md th{background:#2d2036;font-weight:800;font-family:var(--f-head)}
 .md ul{margin:6px 0;padding-left:20px}
 .md em{color:#cdbcd6}
 .md hr{border:0;border-top:1px solid var(--line);margin:12px 0}
