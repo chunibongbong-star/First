@@ -447,7 +447,10 @@ const roomsOf = charId => Object.values(state.rooms).filter(r => r.charId === ch
 const stageOf = s => STAGES.filter(([min]) => s >= min).pop()[1];
 
 /* ---------- storage: the viewer's private db subtree, or this browser as a fallback ---------- */
-let db = null, base = null, sample = null, storageMode = "loading";
+// Everything lives under "mallang/", readable and writable by the artifact's owner only (declared rule),
+// so no per-viewer id is needed. Older versions wrote to data/users/<id>/ or this browser; start() copies those in.
+let db = null, sample = null, storageMode = "loading", loaded = false;
+const base = "mallang";
 const LS = "mallangtalk.v2/";
 const queues = {};
 function ref(key){ return db.doc(base + "/" + key); }
@@ -471,6 +474,9 @@ async function getDoc(key){
 }
 async function listTop(){
   if(db){ const q = await db.collection(base).get(); return q.docs.map(d => [d.id, d.data()]); }
+  return listLocal();
+}
+function listLocal(){
   const out = [];
   try{
     for(let i = 0; i < localStorage.length; i++){
@@ -483,12 +489,13 @@ async function listTop(){
 const chunkKey = (r, i) => `r_${r.id}/m/${String(i).padStart(4,"0")}`;
 function storageError(e){
   const code = e?.code;
+  console.warn("storage", e);
   if(code === "quota_exceeded") toast("저장 공간이 가득 찼어요. 오래된 대화방을 지워주세요");
-  else if(code === "revoked" || code === "not_granted") toast("저장소에 접근할 수 없어요");
   else if(e?.name === "QuotaExceededError") toast("이 기기의 저장 공간이 가득 찼어요");
-  else console.warn("storage", e);
+  else toast("⚠️ 저장하지 못했어요. 페이지를 다시 열어주세요");
 }
-const saveSettings = () => put("settings", state.settings);
+// Until the saved settings have loaded, writing them would overwrite the stored copy with defaults.
+const saveSettings = () => loaded ? put("settings", state.settings) : Promise.resolve();
 const saveChar = c => put("c_" + c.id, c);
 function roomMeta(r){ const { msgs, ...meta } = r; return meta; }
 function saveRoom(r){
@@ -600,7 +607,8 @@ function renderNotice(){
   if(storageMode === "loading"){ n.hidden = false; n.textContent = "불러오는 중…"; return; }
   const msgs = [];
   if(!sample) msgs.push("Claude 앱이나 claude.ai에서 이 페이지를 열어야 캐릭터와 대화할 수 있어요.");
-  if(storageMode === "local") msgs.push("대화가 이 브라우저에만 저장돼요. 다른 기기에서는 보이지 않아요.");
+  if(storageMode === "local") msgs.push("⚠️ 지금은 계정 저장소에 연결되지 않아 이 화면에만 임시로 저장돼요. 만든 캐릭터가 사라질 수 있으니 claude.ai에서 다시 열어주세요. 다시 연결되면 자동으로 계정에 옮겨져요.");
+  if(storageMode === "failed") msgs.push("⚠️ 저장된 캐릭터와 대화를 불러오지 못했어요. 지금 만들거나 바꾼 내용은 저장되지 않을 수 있어요. 페이지를 닫았다가 다시 열어주세요.");
   n.hidden = !msgs.length; n.textContent = msgs.join(" ");
 }
 function renderHome(){
@@ -1170,28 +1178,61 @@ $("#wipeAll").onclick = async () => {
 };
 
 /* ---------- start ---------- */
+async function copyIn(have, list, getChunk){ // copy docs this store lacks (characters, rooms with their messages, settings)
+  const added = [];
+  for(const [k, v] of list){
+    if(!v || have.has(k) || !(k === "settings" || k.startsWith("c_") || k.startsWith("r_"))) continue;
+    if(k.startsWith("r_")){
+      const n = Math.ceil((v.count||0) / CHUNK);
+      for(let i = 0; i < n; i++){ const c = await getChunk(chunkKey(v, i)); if(c) await put(chunkKey(v, i), c); }
+    }
+    await put(k, v); have.add(k); added.push([k, v]);
+  }
+  return added;
+}
+const timeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code:"timeout" }), ms))]);
 async function start(){
   show("home");
   const cl = window.claude;
+  let u = null;
   if(cl){
-    const [d, u, s] = await Promise.all([cl.use("db"), cl.use("user"), cl.use("sample")]);
-    sample = s;
-    const id = await u?.id?.().catch(() => null);
-    if(d && id){ db = d; base = "data/users/" + id; }
+    const [d, uu, s] = await Promise.all([cl.use("db"), cl.use("user"), cl.use("sample")]);
+    db = d; u = uu; sample = s;
   }
   storageMode = db ? "db" : "local";
-  let docs = [];
-  try{
-    docs = await Promise.race([listTop(), new Promise((_, no) => setTimeout(() => no({ code:"timeout" }), 10000))]);
-  }catch(e){
-    if(db){ toast("저장된 대화를 불러오지 못했어요. 잠시 후 다시 열어주세요"); }
+  let docs = null;
+  for(let attempt = 0; attempt < 2 && !docs; attempt++){
+    try{ docs = await timeout(listTop(), 12000); }
+    catch(e){ console.warn("load", e); if(attempt === 0) await new Promise(r => setTimeout(r, 1500)); }
+  }
+  if(!docs){
+    storageMode = "failed"; renderNotice();
+    return;
+  }
+  if(db){
+    const have = new Set(docs.map(d => d[0]));
+    try{ // older versions: the viewer's private subtree
+      const id = await u?.id?.().catch(() => null);
+      if(id){
+        const old = "data/users/" + id;
+        const q = await timeout(db.collection(old).get(), 12000);
+        docs.push(...await copyIn(have, q.docs.map(d => [d.id, d.data()]), async k => { const c = await db.doc(old + "/" + k).get(); return c.exists ? c.data() : null; }));
+      }
+    }catch(e){ console.warn("migrate", e); }
+    try{ // anything this browser kept while the store was unreachable
+      const local = listLocal();
+      const n = docs.length;
+      docs.push(...await copyIn(have, local, async k => { try{ return JSON.parse(localStorage.getItem(LS + k)); }catch{ return null; } }));
+      if(docs.length > n) toast(`이 기기에만 있던 항목 ${docs.length - n}개를 계정에 저장했어요`);
+    }catch(e){ console.warn("local copy", e); }
   }
   for(const [k, v] of docs){
     if(!v) continue;
     if(k === "settings") Object.assign(state.settings, v);
-    else if(k.startsWith("c_")) state.custom.push(normChar(v));
-    else if(k.startsWith("r_")) state.rooms[v.id] = { ...v, msgs: undefined };
+    else if(k.startsWith("c_") && !state.custom.some(c => c.id === v.id)) state.custom.push(normChar(v));
+    else if(k.startsWith("r_") && !state.rooms[v.id]) state.rooms[v.id] = { ...v, msgs: undefined };
   }
+  loaded = true;
   state.custom.sort((a,b) => (b.created||0) - (a.created||0));
   for(const r of Object.values(state.rooms)) if(!getChar(r.charId)) delete state.rooms[r.id];
   if(!$("#home").hidden) renderHome();
