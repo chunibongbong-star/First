@@ -86,6 +86,8 @@ button{cursor:pointer;border:0;background:none}
 .row.them .bubble em,.row.story .bubble em{font-size:inherit;color:var(--narr)}
 
 .row.story .bubble .talk{color:var(--talk)}
+.status-box{margin-top:14px;border:1px solid var(--violet);background:#241a33;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.7;color:var(--ink);white-space:pre-wrap}
+.status-box .st-head{font-weight:800;margin-bottom:4px;color:var(--violet)}
 .auto-mark{align-self:center;text-align:center;font-size:12px;color:var(--muted);padding:2px 10px;border:1px dashed var(--line);border-radius:99px;width:max-content;margin:0 auto}
 .row.me .bubble.ooc{background:none;border:1px dashed var(--muted);color:var(--muted);font-size:13.5px}
 .room-item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
@@ -564,9 +566,13 @@ const isOOC = t => /^\s*[(（]?\s*OOC\s*[:：)]/i.test(t);
 const chapters = r => 1 + (r.msgs || []).filter(m => m.role==="assistant" && !m.command).length;
 const parseTags = s => [...new Set(String(s).split(/[#,\s]+/).map(x => x.trim()).filter(Boolean))].slice(0, 12);
 const uid8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-function fmtStory(t){ // novel prose: narration plain (white), "quoted" dialogue yellow
-  if(/\*[^*]+\*/.test(t)) return `<span class="talk">${fmtChat(t)}</span>`; // older replies written with *action* markers
-  return esc(t).replace(/(&quot;|“)([^\n]*?)(&quot;|”)/g, '<span class="talk">$1$2$3</span>');
+function fmtStory(t){ // novel prose: narration plain (white), "quoted" dialogue yellow; [상태창] block as a card
+  const i = t.indexOf("[상태창]");
+  const body = i < 0 ? t : t.slice(0, i).trimEnd();
+  const box = i < 0 ? "" : t.slice(i + 5).replace(/\[\/상태창\][\s\S]*$/, "").trim();
+  const prose = /\*[^*]+\*/.test(body) ? `<span class="talk">${fmtChat(body)}</span>` // older replies written with *action* markers
+    : esc(body).replace(/(&quot;|“)([^\n]*?)(&quot;|”)/g, '<span class="talk">$1$2$3</span>');
+  return prose + (i < 0 ? "" : `<div class="status-box"><div class="st-head">📊 상태창</div>${esc(box)}</div>`);
 }
 function fmtChat(t){
   return esc(t)
@@ -767,7 +773,7 @@ async function openChat(id){
   $("#chatAvatar").innerHTML = avatarHTML(c);
   show("chat");
   $("#chatMeter").hidden = story; $("#storyLabel").hidden = !story;
-  input.placeholder = story ? "행동을 쓰거나, 비워두고 ➤ 누르면 자동 진행" : "메시지 보내기 · *행동*은 별표로";
+  input.placeholder = story ? "행동 입력 · 빈칸 ➤ 자동 진행" : "메시지 보내기 · *행동*은 별표로";
   if(!r.msgs){ msgsEl.innerHTML = `<div class="loading">대화를 불러오는 중…</div>`; await loadMsgs(r); if(roomId !== id) return; }
   renderMsgs(); updateMeter();
 }
@@ -776,7 +782,9 @@ function updateMeter(){
   $("#chatBar").style.width = r.score + "%";
   $("#chatScore").textContent = r.score;
   $("#chatStage").textContent = stageOf(r.score);
-  $("#storyCount").textContent = `· ${chapters(r)}장째 읽는 중${r.note ? " · 📝" : ""}`;
+  const lastBox = [...r.msgs].reverse().find(m => m.role==="assistant" && m.text.includes("[상태창]"));
+  const love = lastBox && lastBox.text.slice(lastBox.text.indexOf("[상태창]")).match(/→[^:\n]*:\s*(\d{1,3})\s*\/\s*100/);
+  $("#storyCount").textContent = `· ${chapters(r)}장째 읽는 중${love ? ` · 💗 ${love[1]}` : ""}${r.note ? " · 📝" : ""}`;
 }
 function renderTools(){
   const c = roomChar(), r = room();
@@ -850,16 +858,29 @@ function rules(c, r){
     : c.sensitive
     ? "성인 전용 캐릭터다. 어두운 서사, 폭력, 거친 말투, 강한 감정선 같은 성숙한 주제를 다룰 수 있다. 성인 간 로맨스에서는 키스, 진한 스킨십, 관능적인 분위기와 성적 긴장감을 감각적이고 구체적으로 묘사해도 된다. 다만 성행위 자체의 노골적·생생한 묘사는 하지 않고, 그 직전에서 자연스러운 장면 전환(암전, 시간 건너뛰기, 다음 날 아침 등)으로 넘긴 뒤 이야기를 이어간다."
     : "성인 이용자 기준으로 폭넓게 대화한다. 로맨스와 스킨십 암시는 가능하지만 성적으로 노골적인 묘사는 하지 않고, 장면이 그쪽으로 가면 암전이나 시간 건너뛰기로 넘긴다.";
+  const U = userName(r);
   const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드 (웹소설체)
-- 메신저 대화가 아니라 한 회차 분량의 웹소설을 연재하듯 진행한다. 중심은 대사가 아니라 행동, 장면, 분위기, 감정의 흐름이다.
-- 분량: 매 답변은 한국어 공백 포함 약 4000자(대략 3500~4500자)로 길게 쓴다. 짧게 끝내지 말고 한 회차를 꽉 채운다.
-- 문체: 한국 웹소설체. 문단은 1~3문장으로 짧게 끊고 줄바꿈을 자주 한다. 짧고 리듬감 있는 문장과 묘사가 긴 문장을 섞는다. 감각 묘사(빛, 소리, 냄새, 온도, 촉감)와 몸짓, 시선, 숨, 작은 디테일로 장면을 눈앞에 그린다. 강조하고 싶은 순간은 한 줄짜리 문단으로 따로 떼어 여운을 준다.
-- 시점: 3인칭. ${c.name}의 행동과 반응을 중심으로 서술하되, 필요하면 ${c.name}의 속마음을 짧은 독백처럼 서술 속에 비춘다.
-- 서술은 별표(*) 없이 평범한 문단으로 쓴다. 대사는 큰따옴표("…")로 감싸 따로 줄을 바꿔 쓴다. 대사는 한 회차에 꼭 필요한 만큼만 쓰고, 말보다 행동과 묘사로 감정을 보여준다.
-- 장면 전개: 한 회차 안에서 2~4개의 장면(씬) 변화를 만든다. 장소 이동, 시간 경과, 새로운 인물 등장, 예상 밖의 사건, 갈등과 긴장, 분위기 반전 등을 활용해 이야기를 적극적으로 앞으로 끌고 간다. 장면이 크게 바뀔 때는 빈 줄 뒤에 "◆" 한 줄로 구분한다.
-- 내용: 같은 감정이나 상황을 되풀이하지 말고 매 회차마다 새로운 정보, 관계의 변화, 떡밥이나 복선을 하나 이상 더한다. 주변 인물과 배경 세계도 살아 움직이게 묘사한다.
-- ${userName(r)}의 행동 입력은 그 회차의 출발점으로 삼아 장면에 녹여낸다. ${userName(r)}의 중요한 결정이나 속마음은 임의로 정하지 말되, 흐름상 자연스러운 짧은 반응·이동 정도는 서술에 포함해도 된다.
-- 회차의 끝은 다음이 궁금해지는 순간(긴장, 질문, 새로운 사건의 시작)에서 끊고, ${userName(r)}가 다음 행동을 고를 여지를 남긴다.
+- 매 답변은 웹소설의 한 "장"이다. 메신저 대화가 아니라 연재 웹소설 한 장을 쓰듯 진행한다.
+- 분량: 본문만 한국어 공백 포함 3000자 이상(3000~4000자)으로 풍부하게 쓴다. 짧게 끝내지 않는다.
+- 문단 구성: 본문은 정확히 7~8개의 문단으로 나눈다. 문단과 문단 사이는 빈 줄 하나로 구분한다. 각 문단은 여러 문장으로 세밀하고 자세하게 채운다. 대사 줄은 문단 안에 넣는다.
+- 문체: 한국 웹소설체. 짧고 리듬감 있는 문장과 묘사가 긴 문장을 섞는다. 감각 묘사(빛, 소리, 냄새, 온도, 촉감)와 몸짓, 시선, 숨, 표정, 작은 디테일로 장면을 눈앞에 그리듯 표현한다. 3인칭 시점으로 쓰고, ${c.name}의 속마음을 짧게 비춰도 된다.
+- 서술은 별표(*) 없이 평범하게 쓴다. 모든 대사는 큰따옴표("…")로 감싸 한 줄에 하나씩 쓴다.
+- 대사: ${c.name}의 대사 3개 이상, ${U}의 대사 3개 이상을 반드시 넣는다. ${U}의 말도 대화체 대사로 직접 써서 두 사람이 주고받는 장면을 만든다. ${U}의 대사와 행동은 ${U}가 입력한 내용과 성격, 지금까지의 흐름에 맞게 쓰고, 이야기의 결정적인 선택은 ${U}에게 남긴다.
+- 대사는 연속으로 출력하지 않는다. 같은 인물이든 다른 인물이든 대사와 대사 사이에는 반드시 행동·표정·분위기 서술을 한 문장 이상 넣는다.
+- 씬: 한 장 안에서 씬을 다채롭게 바꾼다. 장소 이동, 시간 경과, 새로운 인물 등장, 예상 밖의 사건, 갈등과 긴장, 분위기 반전 등을 활용해 이야기를 앞으로 끌고 간다. 매 장마다 새로운 정보, 관계의 변화, 떡밥을 하나 이상 더하고 같은 상황을 되풀이하지 않는다.
+- 장의 끝은 다음이 궁금해지는 순간에서 끊는다.
+- 상태창: 본문이 끝나면 매 장 맨 아래에 반드시 아래 형식의 상태창을 그대로 붙인다. 내용은 이번 장까지의 상황에 맞게 매번 새로 갱신한다. 애정도는 0~100 숫자로, 지난 장보다 이야기 흐름에 맞게 오르거나 내린다.
+[상태창]
+💗 애정도
+${c.name} → ${U}: 00/100 (한 줄 감정 설명)
+${U} → ${c.name}: 00/100 (한 줄 감정 설명)
+💡 다음 장에서 호감도를 높이는 방법
+1. (구체적인 행동이나 말)
+2. (구체적인 행동이나 말)
+3. (구체적인 행동이나 말)
+📝 이번 장 요약
+(이번 장에서 두 사람이 한 행동과 일어난 일을 2~4문장으로 요약하고, 그 행동이 관계에 어떤 의미였는지 설명)
+[/상태창]
 - 호감도 태그는 붙이지 않는다.` : `# 진행 방식: 호감도 모드
 - 관계 중심의 메신저형 대화다. 보통 1~4문장으로 짧게 답하고, 행동·표정은 *별표* 안에 짧게 쓴다.
 - 사용자 메시지에 붙은 [상태] 메모의 호감도 단계에 맞춰 거리감을 조절한다. 낮을수록 조심스럽고, 높을수록 다정하고 솔직해진다. 너무 빨리 연인처럼 굴지 않는다.
