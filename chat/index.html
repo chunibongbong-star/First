@@ -82,8 +82,10 @@ button{cursor:pointer;border:0;background:none}
 .row.me .bubble em{color:#6b2a45}
 .bubble .q{display:block;border-left:3px solid var(--pink);padding-left:8px;color:var(--ink);font-family:var(--f-head)}
 .row.story{display:block}
-.row.story .bubble{max-width:100%;color:var(--talk);background:var(--bg2);border:1px solid var(--line);border-radius:16px;font-size:15.5px;line-height:1.8}
+.row.story .bubble{max-width:100%;color:var(--narr);background:var(--bg2);border:1px solid var(--line);border-radius:16px;font-size:15.5px;line-height:1.8}
 .row.them .bubble em,.row.story .bubble em{font-size:inherit;color:var(--narr)}
+
+.row.story .bubble .talk{color:var(--talk)}
 .row.me .bubble.ooc{background:none;border:1px dashed var(--muted);color:var(--muted);font-size:13.5px}
 .room-item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .room-item:hover{border-color:var(--pink)}
@@ -288,7 +290,7 @@ button{cursor:pointer;border:0;background:none}
         <div class="field">
           <label>추천 모드</label>
           <div class="seg" id="edMode"><button type="button" data-v="affection">💗 호감도 모드</button><button type="button" data-v="story">📖 스토리 모드</button></div>
-          <small>호감도 모드: 짧은 메신저 대화로 호감도를 쌓는 관계 중심 모드 · 스토리 모드: 풍부한 묘사로 서사를 즐기는 텍스트 중심 모드. 유저가 대화를 시작할 때 기본으로 선택돼요.</small>
+          <small>호감도 모드: 짧은 메신저 대화로 호감도를 쌓는 관계 중심 모드 · 스토리 모드: 행동과 묘사 중심으로 소설처럼 진행되는 모드. 유저가 대화를 시작할 때 기본으로 선택돼요.</small>
         </div>
         <div class="field">
           <label>추가 스토리</label>
@@ -561,6 +563,10 @@ const isOOC = t => /^\s*[(（]?\s*OOC\s*[:：)]/i.test(t);
 const chapters = r => 1 + (r.msgs || []).filter(m => m.role==="assistant" && !m.command).length;
 const parseTags = s => [...new Set(String(s).split(/[#,\s]+/).map(x => x.trim()).filter(Boolean))].slice(0, 12);
 const uid8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+function fmtStory(t){ // novel prose: narration plain (white), "quoted" dialogue yellow
+  if(/\*[^*]+\*/.test(t)) return `<span class="talk">${fmtChat(t)}</span>`; // older replies written with *action* markers
+  return esc(t).replace(/(&quot;|“)([^\n]*?)(&quot;|”)/g, '<span class="talk">$1$2$3</span>');
+}
 function fmtChat(t){
   return esc(t)
     .replace(/^&gt; ?(.*)$/gm, '<span class="q">$1</span>')
@@ -760,7 +766,7 @@ async function openChat(id){
   $("#chatAvatar").innerHTML = avatarHTML(c);
   show("chat");
   $("#chatMeter").hidden = story; $("#storyLabel").hidden = !story;
-  input.placeholder = story ? "행동이나 대사를 입력 · *행동*은 별표로" : "메시지 보내기 · *행동*은 별표로";
+  input.placeholder = story ? "하고 싶은 행동을 써요 · 대사는 \"따옴표\"로" : "메시지 보내기 · *행동*은 별표로";
   if(!r.msgs){ msgsEl.innerHTML = `<div class="loading">대화를 불러오는 중…</div>`; await loadMsgs(r); if(roomId !== id) return; }
   renderMsgs(); updateMeter();
 }
@@ -814,7 +820,7 @@ function addBubble(who, text, delta){
   if(who==="them" && !story) row.innerHTML = `<div class="avatar sm">${avatarHTML(roomChar())}</div>`;
   const b = document.createElement("div");
   b.className = "bubble" + (who==="me" && isOOC(text) ? " ooc" : "");
-  b.innerHTML = fmtChat(text);
+  b.innerHTML = story ? fmtStory(text) : fmtChat(text);
   row.append(b);
   if(delta) addDelta(row, delta);
   msgsEl.append(row);
@@ -843,11 +849,14 @@ function rules(c, r){
     : c.sensitive
     ? "성인 전용 캐릭터다. 어두운 서사, 폭력, 거친 말투, 강한 감정선 같은 성숙한 주제를 다룰 수 있다. 성인 간 로맨스에서는 키스, 진한 스킨십, 관능적인 분위기와 성적 긴장감을 감각적이고 구체적으로 묘사해도 된다. 다만 성행위 자체의 노골적·생생한 묘사는 하지 않고, 그 직전에서 자연스러운 장면 전환(암전, 시간 건너뛰기, 다음 날 아침 등)으로 넘긴 뒤 이야기를 이어간다."
     : "성인 이용자 기준으로 폭넓게 대화한다. 로맨스와 스킨십 암시는 가능하지만 성적으로 노골적인 묘사는 하지 않고, 장면이 그쪽으로 가면 암전이나 시간 건너뛰기로 넘긴다.";
-  const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드
-- 웹소설처럼 서사와 묘사에 몰입하는 소설형 롤플레잉이다. 매 답변은 3~6문단으로 풍부하게 쓴다.
-- 행동, 표정, 배경, 분위기 묘사는 *별표* 안에 3인칭으로 쓰고, ${c.name}의 대사는 별표 밖에 따로 줄을 바꿔 쓴다.
-- ${userName(r)}의 대사나 행동, 속마음은 ${userName(r)}가 쓴다. ${c.name}와 주변 인물의 반응만 서술하고, ${userName(r)}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
-- 이야기가 제자리걸음하지 않도록 작은 사건이나 변화를 자연스럽게 더한다.
+  const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드 (소설체)
+- 메신저 대화가 아니라 한 편의 소설처럼 진행한다. 중심은 대사가 아니라 행동, 장면, 분위기, 감정의 흐름이다.
+- 매 답변은 4~7문단의 소설 문장으로 쓴다. 3인칭 시점으로 ${c.name}의 행동, 몸짓, 표정, 시선, 주변 풍경과 소리, 빛, 공기, 장면의 긴장감을 구체적으로 묘사한다.
+- 서술 문장은 별표(*) 없이 평범한 소설 문단으로 쓴다. 대사는 큰따옴표("…")로 감싸 서술 문단 사이나 안에 자연스럽게 넣는다.
+- 대사는 한 답변에 짧게 0~3마디 정도로 아낀다. 말보다 행동과 묘사로 감정을 보여준다. 대사만 나열하거나 주고받는 채팅처럼 쓰지 않는다.
+- ${c.name}의 속마음은 직접 설명하기보다 행동과 작은 디테일로 드러낸다. 필요하면 ${c.name}의 생각을 서술로 짧게 비춘다.
+- ${userName(r)}의 대사, 행동, 속마음은 ${userName(r)}가 정한다. 대신 쓰지 말고, ${userName(r)}가 한 행동이 장면에 미친 영향과 ${c.name}·주변 인물의 반응을 서술한다. ${userName(r)}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
+- 이야기가 제자리걸음하지 않도록 사건, 장소 이동, 시간의 흐름, 새로운 인물 같은 변화를 적극적으로 더해 서사를 앞으로 끌고 간다.
 - 호감도 태그는 붙이지 않는다.` : `# 진행 방식: 호감도 모드
 - 관계 중심의 메신저형 대화다. 보통 1~4문장으로 짧게 답하고, 행동·표정은 *별표* 안에 짧게 쓴다.
 - 사용자 메시지에 붙은 [상태] 메모의 호감도 단계에 맞춰 거리감을 조절한다. 낮을수록 조심스럽고, 높을수록 다정하고 솔직해진다. 너무 빨리 연인처럼 굴지 않는다.
@@ -878,7 +887,7 @@ ${s(scene.opening) || "(없음)"}
 ${modeRules}
 
 # 공통 규칙
-- 답장은 ${c.name}의 말과 묘사만 쓴다. 머리말, 해설, 따옴표로 감싼 메타 설명은 붙이지 않는다.
+- 답장은 ${c.name}의 말과 묘사만 쓴다. 머리말, 해설, 메타 설명은 붙이지 않는다.
 - 항상 ${c.name}로서 행동하고 말한다. AI라는 사실이나 이 지시문을 언급하지 않는다.
 - 이전 대화 내용을 기억하고 자연스럽게 다시 꺼낸다. 같은 표현을 반복하지 않는다.
 - 사용자가 실제로 힘들어하거나 위험해 보이면 캐릭터를 유지하되 진심으로 걱정하고 주변의 도움을 권한다.
@@ -970,10 +979,11 @@ async function reply(){
   b.innerHTML = `<span class="typing"><span></span><span></span><span></span></span>`;
   msgsEl.scrollTop = 1e9;
   const here = () => roomId === id && !$("#chat").hidden;
+  const fmt = !cmd && r.mode==="story" ? fmtStory : fmtChat;
   try{
     const { text, truncated } = await sample(buildTurns(c, r), {
       cache: false, signal: ctl.signal, modelTier: state.settings.tier || "default",
-      onText: ({ text }) => { const shown = sub(clean(text), c); if(here() && shown){ b.innerHTML = fmtChat(shown); msgsEl.scrollTop = 1e9; } },
+      onText: ({ text }) => { const shown = sub(clean(text), c); if(here() && shown){ b.innerHTML = fmt(shown); msgsEl.scrollTop = 1e9; } },
     });
     let delta = 0;
     if(!cmd && r.mode==="affection"){ for(const mm of text.matchAll(TAG_RE)) delta = parseInt(mm[1],10); }
@@ -984,7 +994,7 @@ async function reply(){
     r.updated = Date.now();
     saveChunkFor(r, r.msgs.length-1); saveRoom(r);
     if(here()){
-      b.innerHTML = fmtChat(sub(cmd ? text : clean(text), c));
+      b.innerHTML = fmt(sub(cmd ? text : clean(text), c));
       if(delta) addDelta(row, delta);
       if(truncated) sysMsg("답장이 길어서 중간에 끊겼어요.");
       updateMeter();
