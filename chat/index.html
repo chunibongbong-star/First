@@ -93,6 +93,14 @@ button{cursor:pointer;border:0;background:none}
 .sheet details{margin:10px 0;color:var(--muted);font-size:13px;line-height:1.6}
 .sheet details summary{cursor:pointer;color:var(--ink);font-family:var(--f-head);font-size:14px}
 .sheet details ol{padding-left:20px;margin:8px 0}
+.pmeta{color:var(--muted);font-size:13px;line-height:1.6;margin:0 2px 14px}
+.persona{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left}
+.persona:hover{border-color:var(--pink)}
+.persona .avatar{width:44px;height:44px;font-size:22px}
+.persona b{font-family:var(--f-head);font-weight:800;font-size:16px}
+.persona .def{font-size:11px;color:var(--pink);border:1px solid var(--pink);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.persona .sub{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sheet input.full{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .cmd-card{border:1px solid var(--violet);background:#241a33;border-radius:16px;padding:12px 14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .cmd-card .title{font-family:var(--f-head);color:var(--violet);margin-bottom:6px;display:block}
 .delta{font-size:11px;color:var(--pink);align-self:flex-end;margin-bottom:4px;white-space:nowrap}
@@ -194,6 +202,7 @@ button{cursor:pointer;border:0;background:none}
   <section class="screen" id="home">
     <div class="top">
       <h1>말랑톡</h1>
+      <button class="icon-btn" id="openPersonas" aria-label="페르소나">👤</button>
       <button class="icon-btn" id="openSettings" aria-label="설정">⚙︎</button>
     </div>
     <div class="scroll">
@@ -328,6 +337,19 @@ button{cursor:pointer;border:0;background:none}
     </form>
   </section>
 
+  <!-- PERSONAS -->
+  <section class="screen" id="personas" hidden>
+    <div class="top">
+      <button class="icon-btn" data-back aria-label="뒤로">‹</button>
+      <h2>내 페르소나</h2>
+    </div>
+    <div class="scroll">
+      <p class="pmeta">캐릭터가 대화에서 {유저}로 부르는 '나'예요. 이름과 설정을 여러 개 만들어 두고, 대화방을 열 때 골라 쓸 수 있어요.</p>
+      <div id="personaList"></div>
+      <button class="btn" type="button" id="addPersona">＋ 새 페르소나</button>
+    </div>
+  </section>
+
   <!-- SETTINGS -->
   <section class="screen" id="settings" hidden>
     <div class="top">
@@ -336,10 +358,9 @@ button{cursor:pointer;border:0;background:none}
     </div>
     <form class="scroll" id="setForm">
       <div class="step">
-        <h3>내 프로필</h3>
-        <p>캐릭터가 대화에서 {유저}로 부르는 사람이에요.</p>
-        <div class="field"><label for="setNick">내 이름</label><input id="setNick" maxlength="20" placeholder="예: 지우"></div>
-        <div class="field"><label for="setProfile">내 소개 (선택)</label><textarea id="setProfile" placeholder="예: 24살, 회사원. 커피를 좋아하고 낯을 좀 가림"></textarea></div>
+        <h3>페르소나</h3>
+        <p>대화할 때 내가 연기할 인물({유저})을 여러 개 저장해 두고, 대화를 시작할 때 골라요.</p>
+        <button class="btn ghost" type="button" id="setPersonas" style="margin-top:0">👤 페르소나 관리</button>
       </div>
       <div class="step">
         <h3>답변 스타일</h3>
@@ -439,7 +460,9 @@ function normChar(c){
   };
 }
 const builtins = BUILTIN.map(normChar);
-const state = { settings:{ nickname:"", profile:"", tier:"default", adultOk:false }, custom:[], rooms:{} };
+const state = { settings:{ tier:"default", adultOk:false, defaultPersona:"" }, custom:[], rooms:{}, personas:[] };
+const defaultPersona = () => state.personas.find(p => p.id === state.settings.defaultPersona) || state.personas[0] || null;
+const personaOf = r => (r && state.personas.find(p => p.id === r.persona)) || defaultPersona();
 const allChars = () => [...state.custom, ...builtins];
 const getChar = id => allChars().find(c => c.id === id);
 const isCustom = id => state.custom.some(c => c.id === id);
@@ -497,6 +520,7 @@ function storageError(e){
 // Until the saved settings have loaded, writing them would overwrite the stored copy with defaults.
 const saveSettings = () => loaded ? put("settings", state.settings) : Promise.resolve();
 const saveChar = c => put("c_" + c.id, c);
+const savePersona = p => put("p_" + p.id, p);
 function roomMeta(r){ const { msgs, ...meta } = r; return meta; }
 function saveRoom(r){
   r.count = r.msgs ? r.msgs.length : r.count || 0;
@@ -528,8 +552,9 @@ function deleteRoom(r){
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const userName = () => state.settings.nickname || "당신";
-const sub = (t, c) => String(t||"").replaceAll("{유저}", userName()).replaceAll("{캐릭터}", c?.name || "");
+let ctxRoom = null; // the room whose persona {유저} stands for
+const userName = (r = ctxRoom) => personaOf(r)?.name || "당신";
+const sub = (t, c, r = ctxRoom) => String(t||"").replaceAll("{유저}", userName(r)).replaceAll("{캐릭터}", c?.name || "");
 const TAG_RE = /\[\[♥\s*([+-]?\d+)\s*\]\]/g;
 const clean = t => String(t||"").replace(TAG_RE, "").replace(/\[\[[^\]]*$/, "").trim();
 const isOOC = t => /^\s*[(（]?\s*OOC\s*[:：)]/i.test(t);
@@ -592,7 +617,8 @@ let editingId = null;
 function show(id){
   for(const s of document.querySelectorAll(".screen")) s.hidden = s.id !== id;
   closeSheet();
-  if(id==="home") renderHome();
+  if(id==="home"){ ctxRoom = null; renderHome(); }
+  if(id==="personas") renderPersonas();
 }
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("home"));
 function openSheet(html){ $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; $("#sheetBody").scrollTop = 0; }
@@ -643,7 +669,7 @@ function renderHome(){
       <div class="tags">${c.tags.slice(0,3).map(t => `<span>#${esc(t)}</span>`).join("")}</div>
       ${r && r.mode==="affection" ? `<div class="mini-meter">♥<div class="bar"><i style="width:${+r.score||0}%"></i></div>${stageOf(r.score)}</div>` : ""}
       ${r && r.mode==="story" ? `<div class="mini-meter">📖 ${+r.chapters||1}장째 읽는 중</div>` : ""}
-      ${r?.last ? `<div class="last">${esc(sub(r.last,c).replace(/\*/g,""))}</div>` : ""}`;
+      ${r?.last ? `<div class="last">${esc(sub(r.last,c,r).replace(/\*/g,""))}</div>` : ""}`;
     b.onclick = () => (r ? openChat(r.id) : openDetail(c.id));
     g.append(b);
   }
@@ -656,7 +682,7 @@ function sceneOf(c, r){
 }
 function openDetail(charId){
   const c = getChar(charId), rooms = roomsOf(charId).filter(r => r.count);
-  let mode = c.mode, profile = "mine", scene = 0;
+  let mode = c.mode, scene = 0, pick = defaultPersona()?.id || (c.userProfile ? "rec" : "");
   const meta = [c.gender, c.age ? c.age+"세" : ""].filter(Boolean).join(" · ");
   const allScenes = [{ title:c.sceneTitle || "기본 스토리", opening:c.opening }, ...c.scenes];
   const fmtDate = t => new Date(t).toLocaleDateString("ko-KR", { month:"short", day:"numeric" });
@@ -679,8 +705,10 @@ function openDetail(charId){
       <button type="button" data-v="affection">💗 호감도${c.mode==="affection"?" · 추천":""}</button>
       <button type="button" data-v="story">📖 스토리${c.mode==="story"?" · 추천":""}</button>
     </div>
-    ${c.userProfile ? `<div class="seg opt" id="dProfile"><button type="button" data-v="mine">내 프로필로</button><button type="button" data-v="rec">추천 프로필로</button></div>
-    <div class="opt"><small id="dProfileText"></small></div>` : ""}
+    <div class="label">내 페르소나</div>
+    ${state.personas.length || c.userProfile ? `<div class="seg opt" id="dPersona" style="flex-wrap:wrap">${state.personas.map(p => `<button type="button" data-v="${esc(p.id)}">👤 ${esc(p.name)}</button>`).join("")}${c.userProfile ? `<button type="button" data-v="rec">✨ 추천 프로필</button>` : ""}</div>
+    <div class="opt"><small id="dPersonaText"></small></div>` : `<div class="opt"><small>저장된 페르소나가 없어요. 이름 없이 '당신'으로 시작하거나, 먼저 페르소나를 만들어 주세요.</small></div>`}
+    <button type="button" class="chip" id="dNewPersona" style="margin-top:6px">＋ 페르소나 만들기</button>
     <div style="margin-top:14px">
       <button class="btn" id="dStart">${rooms.length ? "새 대화방 시작" : "대화 시작"}</button>
       ${isCustom(charId) ? `<button class="btn ghost" id="dEdit">✏️ 캐릭터 수정</button>` : ""}
@@ -691,11 +719,16 @@ function openDetail(charId){
     el.onclick = e => { if(e.target.dataset.v){ set(e.target.dataset.v); paint(); } };
     paint();
   };
-  const paintProfile = () => { const t = $("#dProfileText"); if(t) t.innerHTML = profile==="rec" ? md(sub(c.userProfile,c)) : esc(state.settings.profile || "설정에서 내 소개를 적을 수 있어요."); };
+  const paintPersona = () => {
+    const t = $("#dPersonaText"); if(!t) return;
+    const p = state.personas.find(x => x.id === pick);
+    t.innerHTML = pick==="rec" ? `캐릭터가 제공하는 상대역이에요. 이름은 ${esc(defaultPersona()?.name || "'당신'")}(으)로 불러요.<br>` + md(sub(c.userProfile,c,null)) : p ? (p.profile ? md(p.profile) : "설정이 비어 있어요.") : "";
+  };
   seg("#dScene", () => scene, v => scene = +v);
   seg("#dMode", () => mode, v => mode = v);
-  seg("#dProfile", () => profile, v => { profile = v; paintProfile(); });
-  paintProfile();
+  seg("#dPersona", () => pick, v => { pick = v; paintPersona(); });
+  paintPersona();
+  $("#dNewPersona").onclick = () => editPersona(null, () => openDetail(charId));
   $("#sheetBody").querySelectorAll("[data-room]").forEach(b => b.onclick = () => openChat(b.dataset.room));
   $("#dStart").onclick = async () => {
     if(c.sensitive && !state.settings.adultOk){
@@ -703,13 +736,13 @@ function openDetail(charId){
       state.settings.adultOk = true; saveSettings();
     }
     for(const r of roomsOf(charId)) if(!r.count && !r.msgs?.length) deleteRoom(r); // leftover empty rooms
-    openChat(newRoom(charId, { mode, profile, scene }));
+    openChat(newRoom(charId, { mode, scene, profile: pick==="rec" ? "rec" : "mine", persona: pick==="rec" ? (defaultPersona()?.id || "") : pick }));
   };
   if(isCustom(charId)) $("#dEdit").onclick = () => openEditor(charId);
 }
-function newRoom(charId, { mode, profile = "mine", scene = 0 } = {}){
+function newRoom(charId, { mode, profile = "mine", scene = 0, persona = defaultPersona()?.id || "" } = {}){
   const id = uid8();
-  const r = state.rooms[id] = { id, charId, msgs:[], count:0, score:START_SCORE, mode: mode || getChar(charId).mode, profile, scene, note:"", created:Date.now(), updated:Date.now() };
+  const r = state.rooms[id] = { id, charId, msgs:[], count:0, score:START_SCORE, mode: mode || getChar(charId).mode, profile, persona, scene, note:"", created:Date.now(), updated:Date.now() };
   saveRoom(r);
   return id;
 }
@@ -721,7 +754,7 @@ const room = () => state.rooms[roomId];
 const roomChar = () => getChar(room().charId);
 
 async function openChat(id){
-  roomId = id;
+  roomId = id; ctxRoom = state.rooms[id];
   const r = room(), c = roomChar(), story = r.mode==="story";
   $("#chatName").textContent = c.name;
   $("#chatAvatar").innerHTML = avatarHTML(c);
@@ -802,8 +835,8 @@ function sysMsg(text, err){
 }
 
 function rules(c, r){
-  const s = t => sub(t, c);
-  const profile = r.profile==="rec" && c.userProfile ? c.userProfile : state.settings.profile;
+  const s = t => sub(t, c, r);
+  const profile = r.profile==="rec" && c.userProfile ? c.userProfile : personaOf(r)?.profile || "";
   const scene = sceneOf(c, r);
   const tier = c.safetyOnly
     ? "모든 연령이 안전하게 즐길 수 있는 수준으로만 대화한다. 로맨스는 설렘과 가벼운 스킨십(손잡기 정도)까지. 욕설, 폭력 묘사, 선정적 표현은 하지 않는다."
@@ -813,7 +846,7 @@ function rules(c, r){
   const modeRules = r.mode==="story" ? `# 진행 방식: 스토리 모드
 - 웹소설처럼 서사와 묘사에 몰입하는 소설형 롤플레잉이다. 매 답변은 3~6문단으로 풍부하게 쓴다.
 - 행동, 표정, 배경, 분위기 묘사는 *별표* 안에 3인칭으로 쓰고, ${c.name}의 대사는 별표 밖에 따로 줄을 바꿔 쓴다.
-- ${userName()}의 대사나 행동, 속마음은 ${userName()}가 쓴다. ${c.name}와 주변 인물의 반응만 서술하고, ${userName()}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
+- ${userName(r)}의 대사나 행동, 속마음은 ${userName(r)}가 쓴다. ${c.name}와 주변 인물의 반응만 서술하고, ${userName(r)}가 다음 행동을 이어갈 수 있는 순간에서 끝낸다.
 - 이야기가 제자리걸음하지 않도록 작은 사건이나 변화를 자연스럽게 더한다.
 - 호감도 태그는 붙이지 않는다.` : `# 진행 방식: 호감도 모드
 - 관계 중심의 메신저형 대화다. 보통 1~4문장으로 짧게 답하고, 행동·표정은 *별표* 안에 짧게 쓴다.
@@ -836,7 +869,7 @@ ${s(c.personality)}
 ${s(c.speech)}
 ${c.examples ? `\n## 대사 예시 (말투 참고용, 그대로 반복하지 않기)\n${s(c.examples)}\n` : ""}${c.backstory ? `\n## 서사\n${s(c.backstory)}\n` : ""}${c.world ? `\n## 세계관·관계\n${s(c.world)}\n` : ""}${c.intro ? `\n## 사용자가 본 캐릭터 소개\n${s(c.intro)}\n` : ""}
 # 상대 (사용자)
-- 이름: ${userName()} (대화에서 이 이름으로 부른다. {유저} 같은 표기는 쓰지 않는다)
+- 이름: ${userName(r)} (대화에서 이 이름으로 부른다. {유저} 같은 표기는 쓰지 않는다)
 ${profile ? `- 프로필:\n${s(profile)}` : ""}
 
 # 첫 장면${scene.title ? ` "${s(scene.title)}"` : ""} (이미 사용자에게 보여준 오프닝)
@@ -1014,6 +1047,7 @@ $("#chatMenu").onclick = () => {
   const c = roomChar(), r = room();
   openSheet(`<h3>${esc(c.name)}</h3>
     <div class="meta">${esc(sceneOf(c,r).title || "기본 스토리")} · ${r.mode==="story" ? "📖 스토리 모드" : "💗 호감도 모드"}</div>
+    <button class="btn ghost" id="mPersona">👤 페르소나: ${esc(r.profile==="rec" ? "추천 프로필" : personaOf(r)?.name || "없음")}</button>
     <button class="btn ghost" id="mNote">📝 유저 노트${r.note ? " (작성됨)" : ""}</button>
     <button class="btn ghost" id="mInfo">대화방 목록 · 새 대화방</button>
     ${isCustom(c.id) ? `<button class="btn ghost" id="mEdit">✏️ 캐릭터 수정</button>` : ""}
@@ -1022,6 +1056,7 @@ $("#chatMenu").onclick = () => {
     <button class="btn ghost" id="mClose">닫기</button>`);
   $("#mClose").onclick = closeSheet;
   $("#mNote").onclick = openNote;
+  $("#mPersona").onclick = pickRoomPersona;
   $("#mInfo").onclick = () => openDetail(c.id);
   if(isCustom(c.id)) $("#mEdit").onclick = () => openEditor(c.id);
   $("#mReset").onclick = async () => {
@@ -1157,18 +1192,82 @@ $("#deleteChar").onclick = async () => {
   show("home");
 };
 
+/* ---------- personas ---------- */
+$("#openPersonas").onclick = () => show("personas");
+$("#setPersonas").onclick = () => show("personas");
+$("#addPersona").onclick = () => editPersona(null);
+function renderPersonas(){
+  const def = defaultPersona();
+  $("#personaList").innerHTML = state.personas.length ? state.personas.map(p => `
+    <button class="persona" data-p="${esc(p.id)}"><div class="avatar">${avatarHTML(p)}</div>
+      <div style="min-width:0;flex:1"><b>${esc(p.name)}</b>${p.id===def?.id ? '<span class="def">기본</span>' : ""}<div class="sub">${esc(p.profile || "설정 없음")}</div></div></button>`).join("")
+    : `<p class="pmeta">아직 페르소나가 없어요. 하나 만들어 두면 대화할 때 캐릭터가 그 이름으로 불러줘요.</p>`;
+  $("#personaList").querySelectorAll("[data-p]").forEach(b => b.onclick = () => editPersona(b.dataset.p));
+}
+function editPersona(id, after){
+  const p = state.personas.find(x => x.id === id) || { id:"", name:"", profile:"", avatar:"🙂" };
+  const isDef = id && defaultPersona()?.id === id;
+  let av = p.avatar || "🙂";
+  openSheet(`<h3>${id ? "페르소나 수정" : "새 페르소나"}</h3>
+    <div class="meta">캐릭터가 대화에서 부를 이름과, 나에 대해 알고 있으면 하는 설정을 적어요.</div>
+    <div class="label">아이콘</div>
+    <div class="emoji-row" id="pEmoji">${["🙂","😊","😎","🥰","😈","🦋","🌷","🐰","🦊","🐱","👑","🎀"].map(e => `<button type="button" class="${e===av?"on":""}">${e}</button>`).join("")}</div>
+    <div class="label">이름</div>
+    <input class="full" id="pName" maxlength="20" placeholder="예: 수아" value="${esc(p.name)}">
+    <div class="label">설정</div>
+    <textarea id="pProfile" placeholder="## 정보&#10;- 나이: 25&#10;- 직업: 음대 4학년&#10;&#10;## 성격&#10;- 밝고 솔직함&#10;- 예의를 중요하게 생각함">${esc(p.profile)}</textarea>
+    <label class="toggle" style="margin-top:10px"><input type="checkbox" id="pDef" ${isDef || !state.personas.length ? "checked" : ""}><span><b>기본 페르소나</b><small>새 대화방을 열 때 먼저 선택돼요.</small></span></label>
+    <button class="btn" id="pSave">저장</button>
+    ${id ? `<button class="btn danger" id="pDel">삭제</button>` : ""}
+    <button class="btn ghost" id="pClose">닫기</button>`);
+  $("#pEmoji").onclick = e => { if(e.target.tagName==="BUTTON"){ av = e.target.textContent; $("#pEmoji").querySelectorAll("button").forEach(b => b.classList.toggle("on", b===e.target)); } };
+  $("#pClose").onclick = () => after ? after() : closeSheet();
+  $("#pSave").onclick = () => {
+    const name = $("#pName").value.trim();
+    if(!name){ toast("이름을 입력해 주세요"); $("#pName").focus(); return; }
+    const np = { id: p.id || "p" + uid8(), name, profile: $("#pProfile").value.trim(), avatar: av, created: p.created || Date.now() };
+    const i = state.personas.findIndex(x => x.id === np.id);
+    if(i >= 0) state.personas[i] = np; else state.personas.push(np);
+    savePersona(np);
+    if($("#pDef").checked && state.settings.defaultPersona !== np.id){ state.settings.defaultPersona = np.id; saveSettings(); }
+    toast("페르소나를 저장했어요");
+    if(after) after(); else { closeSheet(); renderPersonas(); }
+  };
+  if(id) $("#pDel").onclick = async () => {
+    if(!await ask(`'${p.name}' 페르소나를 삭제할까요? 이 페르소나로 하던 대화방은 기본 페르소나로 이어져요.`, "삭제")) return;
+    state.personas = state.personas.filter(x => x.id !== id); del("p_" + id);
+    if(state.settings.defaultPersona === id){ state.settings.defaultPersona = state.personas[0]?.id || ""; saveSettings(); }
+    closeSheet(); renderPersonas();
+  };
+}
+function pickRoomPersona(){ // switch the persona of the open room
+  const r = room(), c = roomChar();
+  const cur = r.profile === "rec" ? "rec" : personaOf(r)?.id;
+  openSheet(`<h3>👤 이 대화방의 페르소나</h3>
+    <div class="meta">바꾸면 다음 답장부터 캐릭터가 새 이름과 설정으로 대해요. 지난 대화는 그대로 남아요.</div>
+    <div style="margin-top:12px">${state.personas.map(p => `<button class="persona" data-p="${esc(p.id)}"><div class="avatar">${avatarHTML(p)}</div><div style="min-width:0;flex:1"><b>${esc(p.name)}</b>${p.id===cur ? '<span class="def">선택됨</span>' : ""}<div class="sub">${esc(p.profile || "설정 없음")}</div></div></button>`).join("")}
+    ${c.userProfile ? `<button class="persona" data-p="rec"><div class="avatar">✨</div><div style="min-width:0;flex:1"><b>추천 프로필</b>${cur==="rec" ? '<span class="def">선택됨</span>' : ""}<div class="sub">${esc(sub(c.userProfile, c))}</div></div></button>` : ""}</div>
+    <button class="btn ghost" id="ppNew">＋ 새 페르소나</button>
+    <button class="btn ghost" id="ppClose">닫기</button>`);
+  $("#sheetBody").querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+    if(b.dataset.p === "rec"){ r.profile = "rec"; }
+    else { r.profile = "mine"; r.persona = b.dataset.p; }
+    saveRoom(r); closeSheet(); renderMsgs(); toast(`${userName(r)}(으)로 대화해요`);
+  });
+  $("#ppNew").onclick = () => editPersona(null, pickRoomPersona);
+  $("#ppClose").onclick = closeSheet;
+}
+
 /* ---------- settings ---------- */
 let setTier = "default";
 $("#setTier").onclick = e => { if(e.target.dataset.v){ setTier = e.target.dataset.v; paintSeg("#setTier", setTier); } };
 function fillSettings(){
-  $("#setNick").value = state.settings.nickname || "";
-  $("#setProfile").value = state.settings.profile || "";
   setTier = state.settings.tier || "default"; paintSeg("#setTier", setTier);
 }
 $("#openSettings").onclick = () => { fillSettings(); show("settings"); };
 $("#setForm").onsubmit = e => {
   e.preventDefault();
-  Object.assign(state.settings, { nickname:$("#setNick").value.trim(), profile:$("#setProfile").value.trim(), tier:setTier });
+  state.settings.tier = setTier;
   saveSettings(); toast("저장했어요"); show("home");
 };
 $("#wipeAll").onclick = async () => {
@@ -1181,7 +1280,7 @@ $("#wipeAll").onclick = async () => {
 async function copyIn(have, list, getChunk){ // copy docs this store lacks (characters, rooms with their messages, settings)
   const added = [];
   for(const [k, v] of list){
-    if(!v || have.has(k) || !(k === "settings" || k.startsWith("c_") || k.startsWith("r_"))) continue;
+    if(!v || have.has(k) || !(k === "settings" || k.startsWith("c_") || k.startsWith("r_") || k.startsWith("p_"))) continue;
     if(k.startsWith("r_")){
       const n = Math.ceil((v.count||0) / CHUNK);
       for(let i = 0; i < n; i++){ const c = await getChunk(chunkKey(v, i)); if(c) await put(chunkKey(v, i), c); }
@@ -1231,8 +1330,15 @@ async function start(){
     if(k === "settings") Object.assign(state.settings, v);
     else if(k.startsWith("c_") && !state.custom.some(c => c.id === v.id)) state.custom.push(normChar(v));
     else if(k.startsWith("r_") && !state.rooms[v.id]) state.rooms[v.id] = { ...v, msgs: undefined };
+    else if(k.startsWith("p_") && !state.personas.some(p => p.id === v.id)) state.personas.push(v);
   }
   loaded = true;
+  state.personas.sort((a,b) => (a.created||0) - (b.created||0));
+  if(!state.personas.length && (state.settings.nickname || state.settings.profile)){ // older versions kept one profile in settings
+    const p = { id:"p" + uid8(), name: state.settings.nickname || "나", profile: state.settings.profile || "", avatar:"🙂", created: Date.now() };
+    state.personas.push(p); savePersona(p);
+    state.settings.defaultPersona = p.id; saveSettings();
+  }
   state.custom.sort((a,b) => (b.created||0) - (a.created||0));
   for(const r of Object.values(state.rooms)) if(!getChar(r.charId)) delete state.rooms[r.id];
   if(!$("#home").hidden) renderHome();
