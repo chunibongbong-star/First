@@ -44,18 +44,22 @@ button{cursor:pointer;border:0;background:none}
 .tagbar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px;scrollbar-width:none}
 .tagbar::-webkit-scrollbar{display:none}
 .section-title{font-family:var(--f-head);font-size:16px;color:var(--muted);margin:6px 2px 10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.char-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:7px;min-height:210px;transition:transform .15s;position:relative}
-.char-card:hover{transform:translateY(-2px);border-color:var(--pink)}
-.char-card .name{font-family:var(--f-head);font-size:18px}
-.char-card .tag{color:var(--muted);font-size:13px;line-height:1.4;flex:1}
-.char-card .last{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.char-card .tags{display:flex;flex-wrap:wrap;gap:4px}
-.char-card .tags span{font-size:11px;color:var(--violet)}
-.badge{position:absolute;top:12px;right:12px;font-size:11px;padding:2px 7px;border-radius:999px;background:#4a2a1c;color:var(--warn)}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.home-actions button{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:10px;font-family:var(--f-head);font-size:14px;color:var(--ink)}
+.home-actions button:hover{border-color:var(--pink)}
+.grid{display:flex;flex-direction:column;gap:6px}
+.char-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:left;display:flex;align-items:center;gap:10px;width:100%;min-width:0;position:relative}
+.char-card:hover{border-color:var(--pink)}
+.char-card .avatar{width:42px;height:42px;font-size:22px}
+.char-card .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.char-card .top-line{display:flex;align-items:baseline;gap:6px;min-width:0}
+.char-card .name{font-family:var(--f-head);font-size:15.5px;white-space:nowrap}
+.char-card .tags{font-size:11px;color:var(--violet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.char-card .tag,.char-card .last{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.char-card .side{flex:none;font-size:11px;color:var(--muted);text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.char-card .side .badge{position:static}
+.badge{white-space:nowrap;position:absolute;top:12px;right:12px;font-size:11px;padding:2px 7px;border-radius:999px;background:#4a2a1c;color:var(--warn)}
 .badge.safe{background:#1c3a2a;color:#8fe0b0}
-.new-card{border-style:dashed;align-items:center;justify-content:center;color:var(--muted);font-family:var(--f-head);font-size:16px}
-.new-card .plus{font-size:36px;color:var(--pink)}
 .avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:28px;flex:none;overflow:hidden;background:var(--grad)}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .avatar.sm{width:36px;height:36px;font-size:19px}
@@ -214,6 +218,7 @@ button{cursor:pointer;border:0;background:none}
       <div class="notice" id="notice" hidden></div>
       <input class="search" id="search" type="search" placeholder="캐릭터, 한 줄 설명, #태그 검색">
       <div class="tagbar" id="tagbar"></div>
+      <div class="home-actions"><button id="newChar">＋ 새 캐릭터</button><button id="randChar">🎲 랜덤 캐릭터</button></div>
       <div class="grid" id="charGrid"></div>
     </div>
   </section>
@@ -666,25 +671,88 @@ function renderHome(){
     .sort((a,b) => (latest(b)?.updated||0) - (latest(a)?.updated||0));
 
   const g = $("#charGrid"); g.innerHTML = "";
-  const nb = document.createElement("button");
-  nb.className = "char-card new-card";
-  nb.innerHTML = `<span class="plus">＋</span>새 캐릭터 만들기`;
-  nb.onclick = () => openEditor(null);
-  g.append(nb);
+  if(!list.length) g.innerHTML = `<div style="text-align:center;padding:20px;color:var(--muted)">찾는 캐릭터가 없어요</div>`;
   for(const c of list){
     const r = latest(c);
     const b = document.createElement("button");
     b.className = "char-card";
-    b.innerHTML = `${c.sensitive ? '<span class="badge">19</span>' : c.safetyOnly ? '<span class="badge safe">전체</span>' : ""}
-      <div class="avatar">${avatarHTML(c)}</div>
-      <div class="name">${esc(c.name)}</div>
-      <div class="tag">${esc(c.oneLiner)}</div>
-      <div class="tags">${c.tags.slice(0,3).map(t => `<span>#${esc(t)}</span>`).join("")}</div>
-      ${r && r.mode==="affection" ? `<div class="mini-meter">♥<div class="bar"><i style="width:${+r.score||0}%"></i></div>${stageOf(r.score)}</div>` : ""}
-      ${r && r.mode==="story" ? `<div class="mini-meter">📖 ${+r.chapters||1}장째 읽는 중</div>` : ""}
-      ${r?.last ? `<div class="last">${esc(sub(r.last,c,r).replace(/\*/g,""))}</div>` : ""}`;
+    const status = r ? (r.mode==="story" ? `📖 ${+r.chapters||1}장` : `♥ ${+r.score||0}`) : "";
+    b.innerHTML = `<div class="avatar">${avatarHTML(c)}</div>
+      <div class="info">
+        <div class="top-line"><span class="name">${esc(c.name)}</span><span class="tags">${c.tags.slice(0,3).map(t => "#"+esc(t)).join(" ")}</span></div>
+        ${r?.last ? `<div class="last">${esc(sub(r.last,c,r).replace(/\*/g,""))}</div>` : `<div class="tag">${esc(c.oneLiner)}</div>`}
+      </div>
+      <div class="side">${c.sensitive ? '<span class="badge">19</span>' : c.safetyOnly ? '<span class="badge safe">전체</span>' : ""}${status ? `<span>${status}</span>` : ""}</div>`;
     b.onclick = () => (r ? openChat(r.id) : openDetail(c.id));
     g.append(b);
+  }
+}
+$("#newChar").onclick = () => openEditor(null);
+$("#randChar").onclick = () => openRandom();
+
+/* ---------- random character from tag combos ---------- */
+const TAG_POOL = {
+  "장르":["현대로맨스","캠퍼스","오피스","판타지","무협","SF","아이돌","재벌","시골","복수극","계약연애","재회","동거","궁중","아포칼립스"],
+  "관계":["소꿉친구","직장상사","라이벌","전연인","첫사랑","이웃","후배","선배","보디가드","의뢰인","동업자","은인","원수"],
+  "성격":["츤데레","다정함","무뚝뚝","능글","집착","순진","차가움","장난꾸러기","카리스마","소심","직진","허당","까칠","여유만만"],
+  "직업":["바리스타","의사","형사","작가","셰프","밴드보컬","변호사","화가","수의사","CEO","기사","마법사","킬러","사진작가","꽃집사장"],
+  "분위기":["설렘","힐링","긴장감","코믹","애틋","미스터리","달달","쌉싸름"],
+};
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+const rollTags = () => Object.entries(TAG_POOL).map(([k, v]) => ({ k, v: pickOne(v) }));
+let rolled = [], rollGender = "";
+function openRandom(){
+  if(!rolled.length) rolled = rollTags();
+  openSheet(`<h3>🎲 랜덤 캐릭터</h3>
+    <p style="color:var(--muted);font-size:13px;margin:4px 0 10px">태그를 조합해서 Claude가 캐릭터를 새로 만들어요. 태그를 누르면 그 태그만 다시 뽑아요.</p>
+    <div id="rTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${rolled.map((t,i) => `<button type="button" class="chip on" data-i="${i}">${esc(t.k)} · #${esc(t.v)}</button>`).join("")}</div>
+    <div class="seg" id="rGender" style="margin-bottom:8px">${[["","성별 랜덤"],["남성","남성"],["여성","여성"]].map(([v,l]) => `<button type="button" data-v="${v}" class="${v===rollGender?"on":""}">${l}</button>`).join("")}</div>
+    <input class="full" id="rExtra" placeholder="추가로 원하는 것 (선택) 예: 비 오는 날 첫 만남" maxlength="80" style="margin-bottom:8px">
+    <button class="btn ghost" type="button" id="rReroll">🎲 전체 다시 뽑기</button>
+    <button class="btn" type="button" id="rMake">✨ 이 조합으로 만들기</button>`);
+  $("#rGender").onclick = e => { const v = e.target.dataset.v; if(v===undefined) return; rollGender = v; for(const x of $("#rGender").children) x.classList.toggle("on", x===e.target); };
+  $("#rTags").onclick = e => { const i = e.target.dataset.i; if(i===undefined) return; const t = rolled[i]; t.v = pickOne(TAG_POOL[t.k].filter(x => x !== t.v)); e.target.textContent = `${t.k} · #${t.v}`; };
+  $("#rReroll").onclick = () => { rolled = rollTags(); openRandom(); };
+  $("#rMake").onclick = () => makeRandom($("#rExtra").value.trim());
+}
+async function makeRandom(extra){
+  if(!sample){ toast("Claude 앱이나 claude.ai에서 열어야 만들 수 있어요"); return; }
+  const btn = $("#rMake"); if(btn.disabled) return;
+  btn.disabled = true; btn.textContent = "만드는 중… (조금 걸려요)";
+  const gender = rollGender;
+  const prompt = `롤플레잉 채팅 앱에 쓸 오리지널 캐릭터를 하나 만들어줘. 아래 태그 조합을 자연스럽게 섞어서 매력적이고 구체적인 캐릭터로 만든다.
+태그: ${rolled.map(t => `${t.k}=${t.v}`).join(", ")}
+성별: ${gender || "자유"}
+${extra ? `추가 요청: ${extra}\n` : ""}규칙:
+- 캐릭터는 반드시 20살 이상 성인이다. 학생 신분이나 미성년자로 만들지 않는다.
+- 실존 인물이나 기존 작품의 캐릭터를 쓰지 않는다. 이름은 새로 지은 이름(한국어, 판타지·무협이면 세계관에 맞게)이다.
+- 오프닝은 유저와 처음 마주치는 장면이다. 행동·묘사는 *별표* 안에 쓰고 대사는 별표 밖에 쓴다. 유저는 {유저}로 표기한다.
+- 아래 JSON 형식 하나만 출력한다. 코드블록이나 설명 없이 JSON만.
+{"name":"이름","gender":"남성 또는 여성","age":숫자,"avatar":"이모지 1개","oneLiner":"한 줄 설명(30자 이내)","personality":"성격·외형·특징 (4~6줄, 줄마다 - 로 시작)","speech":"말투 설명과 특징","examples":"대사 예시 3줄","backstory":"과거 사건 → 현재 영향","world":"세계관과 {유저}와의 관계","sceneTitle":"첫 장면 제목(20자 이내)","opening":"오프닝 메시지(3~6줄)","intro":"유저에게 보여줄 캐릭터 소개 2~3문장","userProfile":"추천 유저 설정 1~2줄","tags":["태그 5개 내외"],"mode":"affection 또는 story"}`;
+  try{
+    const { text } = await sample([{ role:"user", content: prompt }], { cache:false, modelTier: state.settings.tier || "default" });
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const str = v => typeof v === "string" ? v.trim() : Array.isArray(v) ? v.join("\n") : "";
+    const d = normChar({
+      id:"c" + uid8(), created:Date.now(),
+      name:str(j.name).slice(0, 20), avatar:[...str(j.avatar)][0] || pickOne(EMOJIS),
+      gender: j.gender==="여성" ? "여성" : j.gender==="남성" ? "남성" : (gender || "남성"),
+      age: +j.age >= 20 ? Math.min(+j.age, 999) : 25,
+      oneLiner:str(j.oneLiner), personality:str(j.personality), speech:str(j.speech), examples:str(j.examples),
+      backstory:str(j.backstory), world:str(j.world), sceneTitle:str(j.sceneTitle).slice(0, 20), opening:str(j.opening),
+      intro:str(j.intro), userProfile:str(j.userProfile), mode: j.mode==="story" ? "story" : "affection",
+      tags: parseTags([...(Array.isArray(j.tags) ? j.tags : []), ...rolled.map(t => t.v)].join(" ")).slice(0, 8),
+      comment:"🎲 랜덤 태그 조합으로 만든 캐릭터예요. 마음에 안 들면 편집에서 고칠 수 있어요.",
+    });
+    if(!d.name || !d.opening || !d.personality) throw new Error("bad");
+    state.custom.unshift(d); saveChar(d);
+    rolled = [];
+    closeSheet(); renderHome(); openDetail(d.id);
+    toast(`${d.name} 캐릭터를 만들었어요 ✨`);
+  }catch(e){
+    if(!$("#rMake")) return;
+    btn.disabled = false; btn.textContent = "✨ 이 조합으로 만들기";
+    toast(ERR[e?.code] || "만들지 못했어요. 다시 눌러주세요.");
   }
 }
 
