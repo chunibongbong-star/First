@@ -455,6 +455,43 @@ const BUILTIN = [
 const EMOJIS = ["💗","🧋","☀️","🎸","📚","🌙","🦊","🐰","🐻","🍓","🌸","⚡","🎮","☕","🎨","🐱","🗡️","👑"];
 const STAGES = [[0,"낯선 사이"],[20,"아는 사이"],[40,"설레는 사이"],[60,"썸"],[80,"연인"]];
 const START_SCORE = 10;
+// Commands every character has (a character's own command with the same name wins).
+const GLOBAL_CMDS = [
+  { name:"카톡", display:"💬 카톡 대화", target:"대상자 이름을 이어서 쓰고 보내세요 (비우면 캐릭터와 나)", instruction:`지정한 대상자들 사이의 카카오톡 대화방을 보여준다. 사용자 추가 요청에 대상자가 적혀 있으면 그 사람들, 없으면 {캐릭터}와 {유저}의 대화로 한다.
+- 맨 위에 [카톡방 이름 · 참여자] 한 줄, 날짜 구분선(예: ─── 2026년 12월 7일 ───)을 넣는다.
+- 메시지는 정확히 50줄. 한 줄에 하나씩 "이름: 메시지 (오후 9:41)" 형식으로 쓴다. 이모티콘은 (이모티콘: 설명), 사진은 (사진: 설명)처럼 괄호로 표시한다.
+- 각 인물의 말투와 성격, 지금까지의 스토리와 관계를 그대로 반영하고, 대화 속에 최근 사건과 떡밥을 자연스럽게 녹인다. 읽씹, 연속 메시지, 오타 같은 실제 카톡 느낌을 살린다.`},
+  { name:"인스타", display:"📸 인스타 피드", instruction:`{캐릭터}와 {유저}의 인스타그램 피드를 보여준다. {캐릭터}의 피드글 3개, {유저}의 피드글 3개, 총 6개.
+- 각 계정 위에 [@아이디 · 프로필 한 줄 소개 · 팔로워 수]를 쓴다.
+- 피드글마다 아래 구성을 지킨다.
+  📷 사진 설명: 사진에 무엇이 어떻게 찍혔는지 구체적으로
+  ✏️ 내용: 본인 말투로 쓴 피드 본문
+  #️⃣ 해시태그: 5~10개
+  ❤️ 좋아요 수 · 올린 시간
+  💬 댓글 10개: "아이디: 댓글" 형식. 친구, 지인, 팬, {캐릭터}·{유저}가 서로 단 댓글과 답글을 섞는다.
+- 지금까지의 스토리와 두 사람의 관계, 최근 사건이 피드와 댓글에 은근히 드러나게 한다.`},
+  { name:"검색어", display:"📱 핸드폰 엿보기", target:"누구의 핸드폰인지 이어서 쓰고 보내세요 (비우면 캐릭터)", instruction:`지정한 사람의 핸드폰 속을 보여준다. 사용자 추가 요청에 대상자가 있으면 그 사람, 없으면 {캐릭터}의 핸드폰이다. 아래 4개 항목을 제목과 함께 차례로 쓴다.
+1. 🔍 최근 검색어 10개: 검색한 시간과 함께 목록으로. 속마음이 드러나는 검색어를 섞는다.
+2. 📝 메모장: 메모 3~5개. 제목, 날짜, 내용.
+3. 💬 카톡 대화 상대: 최근 대화 상대 5~7명. 이름(저장명), 관계, 대화 내용 요약, 마지막 메시지.
+4. 🖼️ 최근 사진·영상: 5~8개. 찍은 날짜와 장소, 무엇이 찍혔는지, 왜 찍었는지 짐작되는 설명.
+- 그 사람의 성격, 지금까지의 스토리, {유저}(또는 상대)에 대한 감정이 곳곳에 드러나게 한다.`},
+  { name:"정리", display:"📚 스토리 정리", instruction:`지금까지의 이야기를 아래 5개 항목으로 정리한다. 항목마다 제목을 붙인다.
+1. 📖 처음부터 현재까지의 내용 요약: 시간 순서대로 주요 사건과 관계 변화를 정리한다.
+2. 💞 {캐릭터}와 {유저}가 가장 원하는 스킨십과 연애 방식: 각자 바라는 스킨십, 로맨틱한 순간, 연애 취향과 끌림을 쓴다. 성인 간 관계라면 성적인 끌림과 취향을 암시적으로 표현할 수 있지만, 체위나 성행위 묘사처럼 노골적인 내용은 쓰지 않는다.
+3. 💼 {캐릭터}와 {유저}의 경제력, 관심사, 커리어, 주변 인물들과의 관계: 각각 정리한다.
+4. 🎬 추천하는 다음 에피소드 3가지: 제목과 짧은 줄거리.
+5. 💭 {캐릭터}와 {유저}의 속마음: 각각 300자 내외로, 본인 1인칭 독백 형식.`},
+  { name:"블라인드", display:"🏢 사내 블라인드", target:"회사나 인물을 이어서 쓰고 보내세요 (비우면 캐릭터의 회사)", instruction:`{캐릭터}(또는 사용자 추가 요청에 적힌 사람)가 다니는 회사의 직장인 익명 커뮤니티 게시판 글 10개를 보여준다. 회사가 없으면 스토리 속 가장 가까운 조직이나 업계로 한다.
+- 글마다 아래 구성을 지킨다.
+  📌 제목
+  👤 글쓴이: 회사명·부서 또는 직군 · 익명 닉네임
+  📝 글 내용: 3~6문장
+  👍 좋아요 수 · 💬 댓글 수
+  💬 댓글 5~10개: "회사·직군 · 닉네임: 댓글" 형식
+- 회사 이야기, 연애 상담, 사내 소문 등을 섞고, 그중 일부는 {캐릭터}와 {유저}로 짐작되는 사람들의 이야기나 소문이 돌게 한다. 실명은 쓰지 않고 짐작만 가게 한다.`},
+];
+const cmdsOf = c => [...c.commands, ...GLOBAL_CMDS.filter(g => !c.commands.some(x => x.name.toLowerCase() === g.name))];
 const CHUNK = 30;               // messages per stored chunk (keeps each db document small)
 const PROMPT_BUDGET = 200000;   // bytes of conversation sent to Claude; oldest turns drop first
 const MINOR_RE = /(미성년|초등학생|중학생|고등학생|중딩|고딩|학생회)/;
@@ -785,7 +822,7 @@ function openDetail(charId){
     <div class="tags">${c.tags.map(t => `<span>#${esc(t)}</span>`).join("")}</div>
     ${c.intro ? `<div class="label">캐릭터 소개</div><div class="md">${md(sub(c.intro,c))}</div>` : ""}
     ${c.comment ? `<div class="label">창작자 코멘트</div><div class="md">${md(sub(c.comment,c))}</div>` : ""}
-    ${c.commands.length ? `<div class="label">명령어</div><div class="md"><p>${c.commands.map(x => `<code>!${esc(x.name)}</code> ${esc(sub(x.display,c))}`).join("<br>")}</p></div>` : ""}
+    ${cmdsOf(c).length ? `<div class="label">명령어</div><div class="md"><p>${cmdsOf(c).map(x => `<code>!${esc(x.name)}</code> ${esc(sub(x.display,c))}`).join("<br>")}</p></div>` : ""}
     ${rooms.length ? `<div class="label">내 대화방</div>${rooms.map(r => {
       const info = r.mode==="story" ? `📖 ${+r.chapters||1}장째` : `💗 ${+r.score||0} ${stageOf(r.score)}`;
       return `<button class="room-item" data-room="${esc(r.id)}"><b>${esc(sceneOf(c,r).title || "기본 스토리")}</b> · <small>${info} · ${fmtDate(r.updated)}</small><div class="sub">${esc(sub(r.last||"",c).replace(/\*/g,""))}</div></button>`;
@@ -871,7 +908,7 @@ function renderTools(){
     (canRegen ? `<button class="chip" id="regen">↻ 다시 답하기</button>` : "") +
     `<button class="chip" id="noteBtn">📝 유저 노트${r.note ? " ✓" : ""}</button>` +
     `<button class="chip" id="oocBtn">OOC</button>` +
-    c.commands.map(x => `<button class="chip cmd" data-cmd="${esc(x.name)}">!${esc(x.name)}</button>`).join("");
+    cmdsOf(c).map(x => `<button class="chip cmd" data-cmd="${esc(x.name)}">!${esc(x.name)}</button>`).join("");
   sendBtn.classList.toggle("stop", !!busy);
   sendBtn.textContent = busy ? "■" : "➤";
   sendBtn.setAttribute("aria-label", busy ? "멈추기" : "보내기");
@@ -885,7 +922,14 @@ $("#chatTools").onclick = e => {
     input.focus(); const p = input.value.lastIndexOf(")"); input.setSelectionRange(p, p);
     return;
   }
-  if(t.dataset.cmd && !busy){ input.value = "!" + t.dataset.cmd; $("#composer").requestSubmit(); }
+  if(t.dataset.cmd && !busy){
+    const g = GLOBAL_CMDS.find(x => x.name === t.dataset.cmd && x.target);
+    if(g && !roomChar().commands.some(x => x.name.toLowerCase() === g.name)){ // let the user name who it is about
+      input.value = "!" + g.name + " "; input.focus();
+      toast(g.target); return;
+    }
+    input.value = "!" + t.dataset.cmd; $("#composer").requestSubmit();
+  }
 };
 function renderMsgs(){
   const c = roomChar(), r = room(), s = sceneOf(c, r);
@@ -1046,7 +1090,7 @@ $("#composer").onsubmit = e => {
   input.value = ""; input.style.height = "auto";
   // Notes ride along with the user turn (stored, so a replay sends the same history).
   const m = text.match(/^!(\S+)\s*([\s\S]*)$/);
-  const cmd = m && c.commands.find(x => x.name.toLowerCase() === m[1].toLowerCase());
+  const cmd = m && cmdsOf(c).find(x => x.name.toLowerCase() === m[1].toLowerCase());
   const msg = { role:"user", text };
   if(cmd){
     msg.command = cmd.display || cmd.name;
