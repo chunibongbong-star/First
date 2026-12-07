@@ -126,6 +126,10 @@ button{cursor:pointer;border:0;background:none}
 .chat-tools{display:flex;gap:6px;padding:8px 12px 0;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;flex:none}
 .chip:hover,.chip.on{color:var(--ink);border-color:var(--pink)}
+.rchip{font-size:13.5px;padding:7px 12px;cursor:pointer}
+.rchip .re{font-size:11px;opacity:.7}
+.rchip.flash{animation:rflash .5s}
+@keyframes rflash{0%{background:var(--pink);color:#2a0f1c;transform:scale(1.08)}100%{background:transparent;transform:scale(1)}}
 .chip.cmd{color:var(--violet);border-color:#4b3a66}
 
 /* forms */
@@ -704,14 +708,20 @@ let rolled = [], rollGender = "";
 function openRandom(){
   if(!rolled.length) rolled = rollTags();
   openSheet(`<h3>🎲 랜덤 캐릭터</h3>
-    <p style="color:var(--muted);font-size:13px;margin:4px 0 10px">태그를 조합해서 Claude가 캐릭터를 새로 만들어요. 태그를 누르면 그 태그만 다시 뽑아요.</p>
-    <div id="rTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${rolled.map((t,i) => `<button type="button" class="chip on" data-i="${i}">${esc(t.k)} · #${esc(t.v)}</button>`).join("")}</div>
+    <p style="color:var(--muted);font-size:13px;margin:4px 0 10px">태그를 조합해서 Claude가 캐릭터를 새로 만들어요. 🔄 태그를 하나 누르면 그 태그만 다시 뽑아요.</p>
+    <div id="rTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${rolled.map((t,i) => `<button type="button" class="chip on rchip" data-i="${i}">${esc(t.k)} · #${esc(t.v)} <span class="re">🔄</span></button>`).join("")}</div>
     <div class="seg" id="rGender" style="margin-bottom:8px">${[["","성별 랜덤"],["남성","남성"],["여성","여성"]].map(([v,l]) => `<button type="button" data-v="${v}" class="${v===rollGender?"on":""}">${l}</button>`).join("")}</div>
     <input class="full" id="rExtra" placeholder="추가로 원하는 것 (선택) 예: 비 오는 날 첫 만남" maxlength="80" style="margin-bottom:8px">
     <button class="btn ghost" type="button" id="rReroll">🎲 전체 다시 뽑기</button>
     <button class="btn" type="button" id="rMake">✨ 이 조합으로 만들기</button>`);
   $("#rGender").onclick = e => { const v = e.target.dataset.v; if(v===undefined) return; rollGender = v; for(const x of $("#rGender").children) x.classList.toggle("on", x===e.target); };
-  $("#rTags").onclick = e => { const i = e.target.dataset.i; if(i===undefined) return; const t = rolled[i]; t.v = pickOne(TAG_POOL[t.k].filter(x => x !== t.v)); e.target.textContent = `${t.k} · #${t.v}`; };
+  $("#rTags").onclick = e => {
+    const el = e.target.closest("[data-i]"); if(!el) return;
+    const t = rolled[el.dataset.i];
+    t.v = pickOne(TAG_POOL[t.k].filter(x => x !== t.v));
+    el.innerHTML = `${esc(t.k)} · #${esc(t.v)} <span class="re">🔄</span>`;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  };
   $("#rReroll").onclick = () => { rolled = rollTags(); openRandom(); };
   $("#rMake").onclick = () => makeRandom($("#rExtra").value.trim());
 }
